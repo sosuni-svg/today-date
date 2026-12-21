@@ -427,7 +427,7 @@ function renderPlanView() {
   const pl = S.plan, show = !pl || ui.showSetup;
   $('#setup').hidden = !show;
   $('#bBackPlan').hidden = !pl;
-  $('#planView').innerHTML = show ? '' : `<p class="kick">${esc(planRangeText(pl))}</p><h2 class="h">이렇게 놀아요</h2>${planDaysHtml(pl, 'edit')}
+  $('#planView').innerHTML = show ? '' : `<p class="kick">${esc(planRangeText(pl))}</p><div class="hrow"><h2 class="h">이렇게 놀아요</h2><img class="mascot pair" src="img/mascot-pair.png" width="309" height="176" alt=""></div>${planDaysHtml(pl, 'edit')}
     ${pl.note ? `<div class="note"><b>AI 메모</b>${esc(pl.note)}${pl.prev ? ' <button class="stop" data-act="undoFix">되돌리기</button>' : ''}</div>` : ''}
     <div class="acts"><button class="big" data-tab="brief">브리핑 보기</button><button class="ghost" data-act="aiReplan">AI한테 다시 짜달라기</button><button class="ghost" data-act="newPlan">새 계획 짜기</button></div>`;
   if (show) renderSetup();
@@ -534,7 +534,7 @@ function renderExcl() {
 function renderBrief() {
   const el = $('#briefBody'), pl = S.plan;
   if (!pl) {
-    el.innerHTML = `<div class="empty"><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="26" y="18" width="68" height="88" rx="10" fill="var(--lavs)"/><rect x="44" y="10" width="32" height="16" rx="6" fill="var(--lav)"/><path d="M40 48h40M40 64h40M40 80h24" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/><circle cx="92" cy="92" r="16" fill="var(--skym)"/><path d="M85 92h14M92 85v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    el.innerHTML = `<div class="empty"><img class="mascot" src="img/mascot-pair.png" width="309" height="176" alt="">
       <h2 class="h">브리핑이 아직 비어 있어요</h2><p>데이트 탭에서 시간표를 고르고 ‘정해줘!’를 누르면 여기에 계획이 모여요.</p>
       <div class="acts"><button class="big" data-tab="date">코스 정하러 가기</button></div></div>`;
     $('#fixPanel').hidden = true; return;
