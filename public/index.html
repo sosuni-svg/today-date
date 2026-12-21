@@ -199,10 +199,12 @@
     <p class="msg" id="surveyMsg"></p>
   </div>
   <div class="step"><span class="sn">2</span><div><b>여행 조건</b><p>모르는 건 비워두면 AI가 알아서 골라요.</p></div></div>
-  <p class="lab">어디로?</p><div class="chips" id="tw"></div>
-  <p class="lab">기간</p><div class="chips" id="td"></div>
-  <p class="lab">2인 총예산</p><div class="chips" id="tb"></div>
-  <p class="lab">여행 테마 (2개까지)</p><div class="chips" id="tt"></div>
+  <div class="tcards">
+    <div class="tcard"><h4>여행 지역</h4><div class="chips pill" id="tw"></div></div>
+    <div class="tcard"><label for="tdSel">여행 기간</label><div class="selw"><select id="tdSel"></select></div></div>
+    <div class="tcard"><label for="tbSel">2인 예산</label><div class="selw"><select id="tbSel"></select></div></div>
+    <div class="tcard"><h4>여행 테마 <small>(2개까지)</small></h4><div class="chips pill" id="tt"></div></div>
+  </div>
   <label for="tDest">가고 싶은 곳</label><input id="tDest" maxlength="40" placeholder="예: 제주, 강릉, 오사카 (비워둬도 돼요)">
   <label for="tWhen">언제</label>
   <select id="tWhen"><option>미정</option><option>1월</option><option>2월</option><option>3월</option><option>4월</option><option>5월</option><option>6월</option><option>7월</option><option>8월</option><option>9월</option><option>10월</option><option>11월</option><option>12월</option></select>

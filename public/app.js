@@ -940,7 +940,13 @@ async function saveSurvey() {
 }
 function renderStaticChips() {
   const g = (id, key, multi) => { $('#' + id).innerHTML = TRIPC[key].map(o => `<button data-set="trip.${key}" data-v="${esc(o)}"${multi ? ` data-multi="${multi}"` : ''}>${esc(o)}</button>`).join(''); };
-  g('tw', 'where'); g('td', 'days'); g('tb', 'budget'); g('tt', 'theme', 2);
+  g('tw', 'where'); g('tt', 'theme', 2);
+  [['tdSel', 'days'], ['tbSel', 'budget']].forEach(([id, key]) => {
+    const el = $('#' + id);
+    el.innerHTML = TRIPC[key].map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
+    el.value = ui.trip[key];
+    el.onchange = () => { ui.trip[key] = el.value; };
+  });
   $('#fixWhy').innerHTML = FIXWHY.map(o => `<button data-set="fix.why" data-multi="0" data-v="${esc(o)}">${esc(o)}</button>`).join('');
   $('#tripFixWhy').innerHTML = TFIXWHY.map(o => `<button data-set="tfix.why" data-multi="0" data-v="${esc(o)}">${esc(o)}</button>`).join('');
 }
