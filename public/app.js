@@ -1,7 +1,7 @@
 // 오늘 뭐하지? — 화면과 동작
 import { connect } from './store.js';
 import { dailyWeather } from './weather.js';
-import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, SURVEY, TRIPC, DAYN, FIXWHY, TFIXWHY } from './data.js';
+import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
 /* ---------- 도우미 ---------- */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -36,7 +36,7 @@ const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: []
 function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, mix: null, sw: null, prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
 const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
-  food: { meal: defMeal(), kind: 'any', taste: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
+  food: { meal: defMeal(), kind: 'any', taste: 'any', wallet: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
   wish: { place: 'out' }, bv: 'brief', cost: { payer: 'me', split: 'half' }, led: { payer: 'me', split: 'half' }, rec: { stars: 0, photos: [], editId: null }, open: {},
   trip: { where: 'AI 추천', days: '1박 2일', budget: '30~70만원', theme: ['힐링'] },
   survey: {}, fix: { sel: [], why: [] }, tfix: { sel: [], why: [] }, tripId: null, claimFor: null
@@ -510,11 +510,13 @@ function allDislikes() {
 }
 function candidates() {
   if (ui.food.wishOnly) return [...new Set(wishFoods().map(w => w.t))];
-  const { tags, custom } = allDislikes(), mc = MEALC[ui.food.meal], { kind, taste } = ui.food;
+  const { tags, custom } = allDislikes(), mc = MEALC[ui.food.meal], { kind, taste, wallet } = ui.food;
   return FOOD.filter(([n, k, f, m, tg]) => {
     if (!m.includes(mc)) return false;
     if (kind === 'rice' && (k === 'n' || k === 'x')) return false;
     if (kind === 'noodle' && (k === 'r' || k === 'x')) return false;
+    if (wallet === 'tight' && !CHEAP.has(n)) return false;
+    if (wallet === 'rich' && CHEAP.has(n)) return false;
     if (taste === 'spicy' && f !== 's') return false;
     if (taste === 'gentle' && f !== 'g') return false;
     if (tags.has('매운 음식') && f === 's') return false;
@@ -534,7 +536,7 @@ function drawWheel(total) {
   const svg = $('#wheel'), n = ui.wheel.length, R = 104;
   $('#bSpin').disabled = n === 0 || spinning;
   $('#bShuffle').disabled = total <= n;
-  $('#wheelNote').textContent = ui.food.wishOnly ? (n ? `위시리스트 ${total}개 중 ${n}개로 돌려요.` : '먹고 싶은 것 위시리스트가 비어 있어요. 아래에서 담아 주세요.') : n === 0 ? '조건에 맞는 메뉴가 없어요. 밥/면이나 속 상태를 바꾸거나, 싫어하는 음식을 줄여 보세요.' : total > n ? `후보 ${total}개 중 ${n}개를 올렸어요.` : '';
+  $('#wheelNote').textContent = ui.food.wishOnly ? (n ? `위시리스트 ${total}개 중 ${n}개로 돌려요.` : '먹고 싶은 것 위시리스트가 비어 있어요. 아래에서 담아 주세요.') : n === 0 ? '조건에 맞는 메뉴가 없어요. 밥/면·속 상태·지갑 사정을 바꾸거나, 싫어하는 음식을 줄여 보세요.' : total > n ? `후보 ${total}개 중 ${n}개를 올렸어요.` : '';
   $('#bWishFood').textContent = ui.food.wishOnly ? '다시 전체 메뉴로' : '위시에서만 돌리기';
   if (!n) { svg.innerHTML = `<circle r="${R}" class="f1"/><circle r="${R}" fill="none" class="rim"/>`; return; }
   if (n === 1) { svg.innerHTML = `<circle r="${R}" class="f0"/><text class="wt f0t" y="-60" text-anchor="middle" dominant-baseline="central" font-size="14">${esc(ui.wheel[0])}</text><circle r="${R}" fill="none" class="rim"/>`; return; }
@@ -596,7 +598,7 @@ function spinFor(p) {
   setTab('food'); refreshWheel(false); renderFoodResult(); renderFoodTarget();
 }
 function renderExcl() {
-  if (ui.food.wishOnly) { $('#exclLine').textContent = '위시리스트 메뉴로만 돌려요. 밥/면·속 상태는 따지지 않아요.'; return; }
+  if (ui.food.wishOnly) { $('#exclLine').textContent = '위시리스트 메뉴로만 돌려요. 밥/면·속 상태·지갑 사정은 따지지 않아요.'; return; }
   const { tags, custom } = allDislikes(), list = [...tags, ...custom];
   $('#exclLine').innerHTML = list.length ? `빼고 돌려요: <b>${list.map(esc).join(', ')}</b> <button class="stop" data-tab="us">수정</button>` : '싫어하는 음식은 <button class="stop" data-tab="us">우리 탭</button>에서 미리 골라두면 빠져요.';
 }
