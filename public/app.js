@@ -304,6 +304,7 @@ function renderPrefs() {
   const s = su(), days = rangeDays();
   $('#prefs').innerHTML = days.map(d => `<div class="pref"><h4>${days.length > 1 ? `${d + 1}일차(${shortD(dateOf(d))})는` : `${shortD(dateOf(d))}은`} 어떤 하루?</h4>${wxLine(d)}
     <div class="chips">${Object.entries(MOODS).map(([k, v]) => `<button data-pref="${d}" data-k="mood" data-v="${k}" aria-pressed="${s.prefs[d] && s.prefs[d].mood === k}">${v}</button>`).join('')}</div>
+    <p class="lab">지갑 사정은?</p>
     <div class="chips">${[['rich', '넉넉해요'], ['poor', '아껴야 해요']].map(([k, v]) => `<button data-pref="${d}" data-k="budget" data-v="${k}" aria-pressed="${s.prefs[d] && s.prefs[d].budget === k}">${v}</button>`).join('')}</div></div>`).join('');
 }
 function setupIssue() {

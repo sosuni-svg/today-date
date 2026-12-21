@@ -116,7 +116,7 @@ label { display: block; font-weight: 600; font-size: 15px; margin: 16px 0 6px; }
 .plus b { font: 400 26px/1 var(--hd); }
 .pref { background: var(--card); border-radius: var(--sk); padding: 16px; margin-top: 12px; border: 2px solid var(--ink); }
 .pref h4 { font: 400 21px/1.2 var(--hd); margin: 0 0 10px; }
-.pref .chips + .chips { margin-top: 8px; }
+.pref .lab { margin: 16px 0 8px; }
 
 /* 계획·브리핑 타임라인 */
 .dayT { font: 400 23px/1.2 var(--hd); margin: 24px 0 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
