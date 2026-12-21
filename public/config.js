@@ -10,7 +10,7 @@ export const firebaseConfig = {
 };
 
 // App Check(reCAPTCHA Enterprise) 웹 키. AI 기능을 쓰려면 필요해요.
-export const RECAPTCHA_KEY = '';
+export const RECAPTCHA_KEY = '6Lf_G00uAAAAAPitSow6mOEKiJ5fFPC48-Fy0TMQ';
 
 // Gemini 무료 등급에서 쓸 수 있는 모델 이름. 바꾸고 싶으면 여기만 고치면 돼요.
 export const AI_MODEL = 'gemini-4-hydrogen';
