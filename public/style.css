@@ -426,7 +426,7 @@ body.noscroll { overflow: hidden; }
 .eyeBtn { display: inline-flex; vertical-align: middle; margin-left: 6px; padding: 2px 6px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; cursor: pointer; }
 .eyeBtn canvas { width: 54px; height: 27px; display: block; }
 .eyeScene { display: block; width: 100%; max-width: 360px; height: auto; margin: 4px auto 10px; }
-.eyeGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.eyeGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
 .eyeGrid button { font: inherit; font-size: 13px; padding: 4px 2px 6px; background: var(--card); border: 2px solid var(--ink); border-radius: 14px; cursor: pointer; color: var(--ink); }
 .eyeGrid button canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
 .eyeGrid button[data-k=d] canvas { background: #2b2a3a; }
@@ -434,3 +434,5 @@ body.noscroll { overflow: hidden; }
 .eyeGrid button[aria-pressed=true] { background: var(--ink); color: #fff; }
 .eyeFoot { display: flex; gap: 8px; }
 .eyeFoot .big { flex: 1.4; }
+
+.eyeGrid button[data-j="-1"] canvas { background: transparent; }

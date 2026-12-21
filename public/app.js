@@ -1,6 +1,6 @@
 // 오늘 뭐하지? — 화면과 동작
 import { connect } from './store.js';
-import { NAMES, DEF, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
+import { NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
@@ -1387,9 +1387,9 @@ const acts = {
   undoTrip: () => { const t = curTrip(); if (t && t.prev) { const { id, ...rest } = t; saveTrip(t.id, { ...rest, plan: t.prev, prev: null }); } },
   copyCode: () => copy(S.code || ''), copyInvite: () => copy(inviteText()),
   claim: b => confirm2(b, '나 맞아요? 한 번 더 누르기', () => joinSpace($('#bJoin'), b.dataset.id)),
-  closeEye, eyeReset: () => { ui.eye = { ...DEF }; saveEyes(null); eyeView(); toast('처음 그림으로 돌아갔어요'); },
-  eyeMix: () => { ['d', 'c'].forEach(k => { ui.eye[k] = (ui.eye[k] + 1 + Math.floor(Math.random() * 7)) % 8; }); eyeView(); },
-  eyeSave: () => { saveEyes({ d: ui.eye.d, c: ui.eye.c }); closeEye(); toast('눈을 바꿨어요'); },
+  closeEye, eyeReset: () => { ui.eye = { d: -1, c: -1 }; saveEyes(null); eyeView(); toast('처음 그림으로 돌아갔어요'); },
+  eyeMix: () => { ['d', 'c'].forEach(k => { ui.eye[k] = ui.eye[k] < 0 ? Math.floor(Math.random() * 8) : (ui.eye[k] + 1 + Math.floor(Math.random() * 7)) % 8; }); eyeView(); },
+  eyeSave: () => { saveEyes(ui.eye.d < 0 && ui.eye.c < 0 ? null : { d: ui.eye.d, c: ui.eye.c }); closeEye(); toast('눈을 바꿨어요'); },
   openTheme, closeTheme, dropTheme: b => { ui.trip.theme = (ui.trip.theme || []).filter(x => x !== b.dataset.v); renderThemeSummary(); },
   rmCustom: b => { const me = myProfile(); updProfile({ custom: (me.custom || []).filter(x => x !== b.dataset.v) }); }
 };
@@ -1420,19 +1420,21 @@ $('#themeQ').addEventListener('input', renderThemeGrid);
 
 // ---- 눈 바꾸기 이스터에그 ----
 ui.eye = { ...DEF };
+const eyeNm = n => n < 0 ? '원래 눈' : NAMES[n];
 function eyeThumbs() {
   [['#eyeDog', 1, 'd'], ['#eyeCat', 0, 'c']].forEach(([sel, isDog, k]) => {
     const box = $(sel);
-    if (!box.children.length) NAMES.forEach((nm, j) => {
+    if (!box.children.length) [-1, 0, 1, 2, 3, 4, 5, 6, 7].forEach(j => {
       const a = document.createElement('button'); a.type = 'button'; a.dataset.k = k; a.dataset.j = j;
-      a.innerHTML = '<canvas width="480" height="162"></canvas>' + nm;
-      const c = a.firstChild.getContext('2d'); c.translate(240, 84); drawEyes(c, isDog ? 0 : 1, j);
+      a.innerHTML = '<canvas width="480" height="162"></canvas>' + eyeNm(j);
+      const cv = a.firstChild;
+      if (j < 0) origThumb(cv, isDog); else { const c = cv.getContext('2d'); c.translate(240, 84); drawEyes(c, isDog ? 0 : 1, j); }
       a.onclick = () => { ui.eye[k] = j; eyeView(); };
       box.append(a);
     });
-    [...box.children].forEach((a, j) => a.setAttribute('aria-pressed', ui.eye[k] === j));
+    [...box.children].forEach(a => a.setAttribute('aria-pressed', ui.eye[k] === +a.dataset.j));
   });
-  $('#eyeDN').textContent = NAMES[ui.eye.d]; $('#eyeCN').textContent = NAMES[ui.eye.c];
+  $('#eyeDN').textContent = eyeNm(ui.eye.d); $('#eyeCN').textContent = eyeNm(ui.eye.c);
 }
 let eyeSeq = 0;
 async function eyeView() {

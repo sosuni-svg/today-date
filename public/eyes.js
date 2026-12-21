@@ -21,6 +21,10 @@ export function eyes(c, d, n) {
 }
 
 // 그림별 눈 위치(x,y), 기울기(r, 라디안), 크기(s)
+const ORIG = {
+  pair: { src: 'img/pair.webp', dog: [[170,285,255,345],[285,312,318,342],[385,270,425,318],[250,332,275,342],[345,326,368,340]], cat: [[488,224,548,347],[596,305,742,372]], dogCrop: [165,265,430,350], catCrop: [485,222,745,372] },
+  peek: { src: 'img/tile-peek.webp', dog: [[64,192,108,222],[106,208,122,223],[137,190,158,219],[163,178,180,203]], cat: [[188,178,226,228],[238,203,298,234]] },
+};
 const IMGS = {
   pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp?v=2', dogmask: 'img/pair-dogmask.png?v=2', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
   peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp?v=2', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
@@ -33,12 +37,23 @@ export async function compose(key, st) {
   const cv = document.createElement('canvas'); cv.width = I.w; cv.height = I.h;
   const c = cv.getContext('2d'); c.drawImage(base, 0, 0, I.w, I.h);
   for (const [k, n, isDog] of [['dog', st.d, 1], ['cat', st.c, 0]]) {
+    if (n < 0) { // 원래 눈: 원본 그림에서 눈 자리만 가져와요
+      const o = await load(ORIG[key].src), sx = o.naturalWidth / I.w, sy = o.naturalHeight / I.h;
+      for (const [x0, y0, x1, y1] of ORIG[key][k]) { const X = x0 - 4, Y = y0 - 4, W = x1 - x0 + 8, H = y1 - y0 + 8; c.drawImage(o, X * sx, Y * sy, W * sx, H * sy, X, Y, W, H); }
+      continue;
+    }
     const t = I[k]; let g = c, tmp = null;
     if (isDog && I.dogmask) { tmp = document.createElement('canvas'); tmp.width = I.w; tmp.height = I.h; g = tmp.getContext('2d'); }
     g.save(); g.translate(t.x, t.y); g.rotate(t.r); g.scale(t.s, t.s); eyes(g, isDog ? 0 : 1, n); g.restore();
     if (tmp) { g.globalCompositeOperation = 'destination-in'; g.drawImage(await load(I.dogmask), 0, 0, I.w, I.h); c.drawImage(tmp, 0, 0); }
   }
   return cv.toDataURL('image/png');
+}
+
+export async function origThumb(cv, isDog) {
+  const O = ORIG.pair, o = await load(O.src), [x0, y0, x1, y1] = isDog ? O.dogCrop : O.catCrop;
+  const c = cv.getContext('2d'), sc = Math.min(cv.width / (x1 - x0), cv.height / (y1 - y0)), w = (x1 - x0) * sc, h = (y1 - y0) * sc;
+  c.drawImage(o, x0, y0, x1 - x0, y1 - y0, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
 }
 
 // 작은 얼굴 아이콘(우리 탭용)
@@ -55,12 +70,12 @@ export function icon(cv, st) {
   c.moveTo(cx + r * .95, cy - r * .35); c.lineTo(cx + r * .7, cy - r * 1.2); c.lineTo(cx + r * .15, cy - r * .8); c.fill(); c.stroke();
   c.beginPath(); c.ellipse(cx, cy, r, r * .92, 0, 0, 7); c.fill(); c.stroke();
   const s = r / 190;
-  c.save(); c.translate(dx, cy + r * .05); c.scale(s, s); eyes(c, 0, st.d); c.restore();
-  c.save(); c.translate(cx, cy + r * .05); c.scale(s, s); eyes(c, 1, st.c); c.restore();
+  c.save(); c.translate(dx, cy + r * .05); c.scale(s, s); eyes(c, 0, st.d < 0 ? DEF.d : st.d); c.restore();
+  c.save(); c.translate(cx, cy + r * .05); c.scale(s, s); eyes(c, 1, st.c < 0 ? DEF.c : st.c); c.restore();
 }
 
 let cur = null; const URLS = {};
-export function current() { return cur || { ...DEF }; }
+export function current() { return cur || { d: -1, c: -1 }; }
 export function isCustom() { return !!cur; }
 
 function applyImgs() {
@@ -73,8 +88,8 @@ function applyImgs() {
 }
 let obs = null;
 export async function setEyes(st) {
-  const ok = st && Number.isInteger(st.d) && Number.isInteger(st.c) && st.d >= 0 && st.d < 8 && st.c >= 0 && st.c < 8;
-  const next = ok ? { d: st.d, c: st.c } : null;
+  const ok = st && Number.isInteger(st.d) && Number.isInteger(st.c) && st.d >= -1 && st.d < 8 && st.c >= -1 && st.c < 8;
+  const next = ok && !(st.d < 0 && st.c < 0) ? { d: st.d, c: st.c } : null;
   if ((next && cur && next.d === cur.d && next.c === cur.c) || (!next && !cur)) { applyImgs(); return; }
   cur = next;
   if (cur) { try { for (const k of Object.keys(IMGS)) URLS[k] = await compose(k, cur); } catch (e) { cur = null; } }
