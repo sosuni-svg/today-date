@@ -513,8 +513,8 @@ function candidates() {
   const { tags, custom } = allDislikes(), mc = MEALC[ui.food.meal], { kind, taste } = ui.food;
   return FOOD.filter(([n, k, f, m, tg]) => {
     if (!m.includes(mc)) return false;
-    if (kind === 'rice' && k === 'n') return false;
-    if (kind === 'noodle' && k === 'r') return false;
+    if (kind === 'rice' && (k === 'n' || k === 'x')) return false;
+    if (kind === 'noodle' && (k === 'r' || k === 'x')) return false;
     if (taste === 'spicy' && f !== 's') return false;
     if (taste === 'gentle' && f !== 'g') return false;
     if (tags.has('매운 음식') && f === 's') return false;
