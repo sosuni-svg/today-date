@@ -35,7 +35,7 @@ export async function compose(key, st) {
   for (const [k, n, isDog] of [['dog', st.d, 1], ['cat', st.c, 0]]) {
     const t = I[k]; let g = c, tmp = null;
     if (isDog && I.dogmask) { tmp = document.createElement('canvas'); tmp.width = I.w; tmp.height = I.h; g = tmp.getContext('2d'); }
-    g.save(); g.translate(t.x, t.y); g.rotate(t.r); g.scale(t.s, t.s); eyes(g, isDog, n); g.restore();
+    g.save(); g.translate(t.x, t.y); g.rotate(t.r); g.scale(t.s, t.s); eyes(g, isDog ? 0 : 1, n); g.restore();
     if (tmp) { g.globalCompositeOperation = 'destination-in'; g.drawImage(await load(I.dogmask), 0, 0, I.w, I.h); c.drawImage(tmp, 0, 0); }
   }
   return cv.toDataURL('image/png');
@@ -55,8 +55,8 @@ export function icon(cv, st) {
   c.moveTo(cx + r * .95, cy - r * .35); c.lineTo(cx + r * .7, cy - r * 1.2); c.lineTo(cx + r * .15, cy - r * .8); c.fill(); c.stroke();
   c.beginPath(); c.ellipse(cx, cy, r, r * .92, 0, 0, 7); c.fill(); c.stroke();
   const s = r / 190;
-  c.save(); c.translate(dx, cy + r * .05); c.scale(s, s); eyes(c, 1, st.d); c.restore();
-  c.save(); c.translate(cx, cy + r * .05); c.scale(s, s); eyes(c, 0, st.c); c.restore();
+  c.save(); c.translate(dx, cy + r * .05); c.scale(s, s); eyes(c, 0, st.d); c.restore();
+  c.save(); c.translate(cx, cy + r * .05); c.scale(s, s); eyes(c, 1, st.c); c.restore();
 }
 
 let cur = null; const URLS = {};

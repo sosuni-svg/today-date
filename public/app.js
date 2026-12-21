@@ -1426,7 +1426,7 @@ function eyeThumbs() {
     if (!box.children.length) NAMES.forEach((nm, j) => {
       const a = document.createElement('button'); a.type = 'button'; a.dataset.k = k; a.dataset.j = j;
       a.innerHTML = '<canvas width="480" height="162"></canvas>' + nm;
-      const c = a.firstChild.getContext('2d'); c.translate(240, 84); drawEyes(c, isDog, j);
+      const c = a.firstChild.getContext('2d'); c.translate(240, 84); drawEyes(c, isDog ? 0 : 1, j);
       a.onclick = () => { ui.eye[k] = j; eyeView(); };
       box.append(a);
     });
