@@ -22,8 +22,8 @@ export function eyes(c, d, n) {
 
 // 그림별 눈 위치(x,y), 기울기(r, 라디안), 크기(s)
 const IMGS = {
-  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp', dogmask: 'img/pair-dogmask.png', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
-  peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
+  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp?v=2', dogmask: 'img/pair-dogmask.png?v=2', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
+  peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp?v=2', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
 };
 const loaded = {};
 function load(src) { return loaded[src] || (loaded[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; })); }
