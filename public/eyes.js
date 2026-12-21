@@ -1,0 +1,81 @@
+// 눈 바꾸기 이스터에그 — 눈 뜬 그림(pair, peek)에만 설정한 눈을 그려 넣어요.
+export const NAMES = ['날카롭게', '초롱초롱', '졸려요', '콩알눈', '속눈썹', '반짝반짝', '시큰둥', '째릿'];
+export const DEF = { d: 0, c: 5 };
+
+export function eyes(c, d, n) {
+  const w = '#fff', b = '#111117', ink = d ? b : w;
+  function path(s, f, l = 0, color = ink) { const p = new Path2D(s); if (f) { c.fillStyle = f; c.fill(p); } if (l) { c.lineWidth = l; c.strokeStyle = color; c.stroke(p); } }
+  function dot(x, y, r, f, ry = r) { c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, 7); c.fillStyle = f; c.fill(); }
+  c.lineJoin = c.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    c.save(); c.translate(side * [133, 126, 118, 107, 112, 129, 125, 125][n], 0); c.scale(-side, 1);
+    if (n == 0) { const s = 'M-96 -58 Q-3 -29 86 54 Q-41 59 -96 -58Z'; path(s, w, 8, b); c.save(); c.clip(new Path2D(s)); dot(4, 3, 47, b, 68); c.restore(); }
+    if (n == 1 || n == 5) { const r = n == 1 ? 46 : 55; if (n == 5) path('M-36 -30 Q-61 -28 -72 -47 M-42 -20 Q-67 -10 -85 -25', null, 12); if (!d) dot(0, 0, r + 7, w, r + 10); dot(0, 0, r, b, r + 3); dot(-side * 9, -19, r * .4, w); dot(side * 12, 17, 11, w); }
+    if (n == 2) { path('M-62 4 C-60 -71 62 -65 62 5 C62 65 -61 67 -62 4Z', w, 6); path('M-60 4 Q0 10 60 6 C54 64 -52 66 -60 4Z', b); path('M-90 -23 Q-19 -69 63 -28 M-86 -33 Q-13 -78 60 -36', null, 8); path('M-87 -47 Q-32 -80 37 -58', null, 5); }
+    if (n == 3) dot(0, 0, 22, ink);
+    if (n == 4) { dot(0, 0, 31, ink); path('M-7 -23 Q-39 -21 -49 -47 M-16 -16 Q-53 -8 -74 -26', null, 13); }
+    if (n == 6) { path('M-54 -19 C-50 53 48 54 54 -19Z', ink); path('M-93 -4 L-102 -20 L65 -20', null, 13); dot(-55, 38, 12, '#f4bfc5', 9); }
+    if (n == 7) { const s = 'M-78 -54 L80 -9 C62 98 -88 85 -78 -54Z'; path(s, w, 9, b); c.save(); c.clip(new Path2D(s)); dot(side * 32, -19, 60, b, 65); c.restore(); path('M-89 -58 L80 -9', null, 19); }
+    c.restore();
+  }
+}
+
+// 그림별 눈 위치(x,y), 기울기(r, 라디안), 크기(s)
+const IMGS = {
+  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
+  peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
+};
+const loaded = {};
+function load(src) { return loaded[src] || (loaded[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; })); }
+
+export async function compose(key, st) {
+  const I = IMGS[key], base = await load(I.eyeless);
+  const cv = document.createElement('canvas'); cv.width = I.w; cv.height = I.h;
+  const c = cv.getContext('2d'); c.drawImage(base, 0, 0, I.w, I.h);
+  [['dog', st.d, 1], ['cat', st.c, 0]].forEach(([k, n, isDog]) => {
+    const t = I[k]; c.save(); c.translate(t.x, t.y); c.rotate(t.r); c.scale(t.s, t.s); eyes(c, isDog, n); c.restore();
+  });
+  return cv.toDataURL('image/png');
+}
+
+// 작은 얼굴 아이콘(우리 탭용)
+export function icon(cv, st) {
+  const c = cv.getContext('2d'), W = cv.width, H = cv.height; c.clearRect(0, 0, W, H);
+  const r = H * .44, cy = H * .56, dx = W * .27, cx = W * .73;
+  c.lineJoin = 'round';
+  // 강아지
+  c.fillStyle = '#17171d'; c.beginPath(); c.ellipse(dx, cy, r, r * .95, 0, 0, 7); c.fill();
+  c.beginPath(); c.moveTo(dx - r * 1.05, cy - r * .1); c.quadraticCurveTo(dx - r * 1.35, cy + r * .9, dx - r * .75, cy + r * .95); c.lineTo(dx - r * .6, cy - r * .3); c.fill();
+  // 고양이
+  c.fillStyle = '#fff'; c.strokeStyle = '#17171d'; c.lineWidth = H * .045;
+  c.beginPath(); c.moveTo(cx - r * .95, cy - r * .35); c.lineTo(cx - r * .7, cy - r * 1.2); c.lineTo(cx - r * .15, cy - r * .8);
+  c.moveTo(cx + r * .95, cy - r * .35); c.lineTo(cx + r * .7, cy - r * 1.2); c.lineTo(cx + r * .15, cy - r * .8); c.fill(); c.stroke();
+  c.beginPath(); c.ellipse(cx, cy, r, r * .92, 0, 0, 7); c.fill(); c.stroke();
+  const s = r / 190;
+  c.save(); c.translate(dx, cy + r * .05); c.scale(s, s); eyes(c, 1, st.d); c.restore();
+  c.save(); c.translate(cx, cy + r * .05); c.scale(s, s); eyes(c, 0, st.c); c.restore();
+}
+
+let cur = null; const URLS = {};
+export function current() { return cur || { ...DEF }; }
+export function isCustom() { return !!cur; }
+
+function applyImgs() {
+  document.querySelectorAll('img.mascot').forEach(img => {
+    let k = img.dataset.m;
+    if (!k) { const s = img.getAttribute('src') || ''; k = /img\/pair\.webp$/.test(s) ? 'pair' : /img\/tile-peek\.webp$/.test(s) ? 'peek' : ''; if (!k) return; img.dataset.m = k; img.dataset.orig = s; }
+    const want = (cur && URLS[k]) || img.dataset.orig;
+    if (img.getAttribute('src') !== want) img.src = want;
+  });
+}
+let obs = null;
+export async function setEyes(st) {
+  const ok = st && Number.isInteger(st.d) && Number.isInteger(st.c) && st.d >= 0 && st.d < 8 && st.c >= 0 && st.c < 8;
+  const next = ok ? { d: st.d, c: st.c } : null;
+  if ((next && cur && next.d === cur.d && next.c === cur.c) || (!next && !cur)) { applyImgs(); return; }
+  cur = next;
+  if (cur) { try { for (const k of Object.keys(IMGS)) URLS[k] = await compose(k, cur); } catch (e) { cur = null; } }
+  applyImgs();
+  document.dispatchEvent(new CustomEvent('eyeschange'));
+  if (!obs) { obs = new MutationObserver(() => requestAnimationFrame(applyImgs)); obs.observe(document.body, { childList: true, subtree: true }); }
+}

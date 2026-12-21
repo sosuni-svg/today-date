@@ -239,7 +239,7 @@
       <li>초대코드는 우리 공간의 열쇠예요. 둘만 알고 있어요.</li>
     </ol>
   </div>
-  <p class="lab">우리 둘</p>
+  <p class="lab">우리 둘 <button type="button" class="eyeBtn" id="bEye" aria-label="캐릭터 눈 모양 바꾸기"><canvas id="eyeIcon" width="120" height="60"></canvas></button></p>
   <div id="memberList"></div>
   <label for="myNick">내 닉네임</label>
   <div class="row"><input id="myNick" maxlength="12"><button class="ghost" id="bNick">저장</button></div>
@@ -330,6 +330,18 @@
     <div class="tsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="themeQ" type="search" placeholder="여행 테마 검색" autocomplete="off" maxlength="20" aria-label="여행 테마 검색"></div>
     <div class="tbody"><p class="thl" id="themeHead">추천 테마</p><div class="tgrid" id="themeGrid"></div><p class="small" id="themeNone" hidden>맞는 테마가 없어요. 다른 말로 검색해 보세요.</p></div>
     <div class="tfoot"><button class="big" data-act="closeTheme" id="bThemeDone">완료</button></div>
+  </div>
+</div>
+<div class="modal tmodal" id="eyeModal" hidden>
+  <div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="eyeT">
+    <div class="tsh"><h3 id="eyeT">눈 모양 바꾸기</h3><button class="tx" data-act="closeEye" id="bEyeClose" aria-label="닫기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <p class="small tsub">고른 눈이 눈 뜬 그림에 둘이 같이 적용돼요</p>
+    <div class="tbody">
+      <img id="eyeScene" class="eyeScene" alt="눈 모양 미리보기" width="844" height="547">
+      <p class="thl">강아지 <b id="eyeDN"></b></p><div class="eyeGrid" id="eyeDog"></div>
+      <p class="thl">고양이 <b id="eyeCN"></b></p><div class="eyeGrid" id="eyeCat"></div>
+    </div>
+    <div class="tfoot eyeFoot"><button class="ghost" data-act="eyeReset">처음 그림</button><button class="ghost" data-act="eyeMix">무작위</button><button class="big" data-act="eyeSave">저장</button></div>
   </div>
 </div>
 <script type="module" src="app.js"></script>

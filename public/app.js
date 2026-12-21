@@ -1,5 +1,6 @@
 // 오늘 뭐하지? — 화면과 동작
 import { connect } from './store.js';
+import { NAMES, DEF, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
@@ -152,7 +153,7 @@ function subscribe() {
     if (!m.fromCache) { fresh = true; clearTimeout(t); setBanner('net', null); }
     if (!d) { if (!m.fromCache) leaveLocal('이 공간을 찾을 수 없어요. 초대코드를 다시 확인해 주세요.'); return; }
     if (!(d.members || []).includes(S.uid)) { if (!m.fromCache) leaveLocal('다른 기기에서 내 자리로 들어왔어요. 이 기기에서 쓰려면 초대코드로 다시 입장해 주세요.'); return; }
-    S.couple = d; renderMembers(); renderTripStatus();
+    S.couple = d; setEyes(d.eyes); if (d.eyes) lsSet('eyes', JSON.stringify(d.eyes)); renderMembers(); renderTripStatus();
     if (!m.fromCache || S.st.mode === 'demo') loadWeather();
     if (!S.pushChecked) { S.pushChecked = true; setTimeout(refreshPush, 3000); }
   }, err));
@@ -1386,6 +1387,9 @@ const acts = {
   undoTrip: () => { const t = curTrip(); if (t && t.prev) { const { id, ...rest } = t; saveTrip(t.id, { ...rest, plan: t.prev, prev: null }); } },
   copyCode: () => copy(S.code || ''), copyInvite: () => copy(inviteText()),
   claim: b => confirm2(b, '나 맞아요? 한 번 더 누르기', () => joinSpace($('#bJoin'), b.dataset.id)),
+  closeEye, eyeReset: () => { ui.eye = { ...DEF }; saveEyes(null); eyeView(); toast('처음 그림으로 돌아갔어요'); },
+  eyeMix: () => { ['d', 'c'].forEach(k => { ui.eye[k] = (ui.eye[k] + 1 + Math.floor(Math.random() * 7)) % 8; }); eyeView(); },
+  eyeSave: () => { saveEyes({ d: ui.eye.d, c: ui.eye.c }); closeEye(); toast('눈을 바꿨어요'); },
   openTheme, closeTheme, dropTheme: b => { ui.trip.theme = (ui.trip.theme || []).filter(x => x !== b.dataset.v); renderThemeSummary(); },
   rmCustom: b => { const me = myProfile(); updProfile({ custom: (me.custom || []).filter(x => x !== b.dataset.v) }); }
 };
@@ -1413,7 +1417,43 @@ $('#history').addEventListener('toggle', e => { if (e.target.open && e.target.da
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 $('#themeModal').addEventListener('click', e => { if (e.target.id === 'themeModal') closeTheme(); });
 $('#themeQ').addEventListener('input', renderThemeGrid);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTheme(); closeModal(); if (!$('#a2hs').hidden) byId.bA2Close(); } });
+
+// ---- 눈 바꾸기 이스터에그 ----
+ui.eye = { ...DEF };
+function eyeThumbs() {
+  [['#eyeDog', 1, 'd'], ['#eyeCat', 0, 'c']].forEach(([sel, isDog, k]) => {
+    const box = $(sel);
+    if (!box.children.length) NAMES.forEach((nm, j) => {
+      const a = document.createElement('button'); a.type = 'button'; a.dataset.k = k; a.dataset.j = j;
+      a.innerHTML = '<canvas width="480" height="162"></canvas>' + nm;
+      const c = a.firstChild.getContext('2d'); c.translate(240, 84); drawEyes(c, isDog, j);
+      a.onclick = () => { ui.eye[k] = j; eyeView(); };
+      box.append(a);
+    });
+    [...box.children].forEach((a, j) => a.setAttribute('aria-pressed', ui.eye[k] === j));
+  });
+  $('#eyeDN').textContent = NAMES[ui.eye.d]; $('#eyeCN').textContent = NAMES[ui.eye.c];
+}
+let eyeSeq = 0;
+async function eyeView() {
+  eyeThumbs();
+  const my = ++eyeSeq, { compose } = await import('./eyes.js');
+  const u = await compose('pair', ui.eye);
+  if (my === eyeSeq) $('#eyeScene').src = u;
+}
+function openEye() { ui.eye = { ...eyeCur() }; $('#eyeModal').hidden = false; document.body.classList.add('noscroll'); eyeView(); $('#bEyeClose').focus(); }
+function closeEye() { if ($('#eyeModal').hidden) return; $('#eyeModal').hidden = true; document.body.classList.remove('noscroll'); $('#bEye').focus(); }
+function saveEyes(eyesVal) {
+  setEyes(eyesVal); lsSet('eyes', eyesVal ? JSON.stringify(eyesVal) : null);
+  if (CP()) { S.couple = { ...S.couple, eyes: eyesVal }; w(() => S.st.update(CP(), { eyes: eyesVal })); }
+}
+function refreshEyeIcon() { drawIcon($('#eyeIcon'), eyeCur()); }
+document.addEventListener('eyeschange', refreshEyeIcon);
+try { const e = JSON.parse(lsGet('eyes') || 'null'); if (e) setEyes(e); } catch (e) {}
+refreshEyeIcon();
+$('#bEye').addEventListener('click', openEye);
+$('#eyeModal').addEventListener('click', e => { if (e.target.id === 'eyeModal') closeEye(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTheme(); closeEye(); closeModal(); if (!$('#a2hs').hidden) byId.bA2Close(); } });
 
 /* ---------- 시작 ---------- */
 async function start() {
