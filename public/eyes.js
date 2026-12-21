@@ -22,7 +22,7 @@ export function eyes(c, d, n) {
 
 // 그림별 눈 위치(x,y), 기울기(r, 라디안), 크기(s)
 const IMGS = {
-  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
+  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp', dogmask: 'img/pair-dogmask.png', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
   peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
 };
 const loaded = {};
@@ -32,9 +32,12 @@ export async function compose(key, st) {
   const I = IMGS[key], base = await load(I.eyeless);
   const cv = document.createElement('canvas'); cv.width = I.w; cv.height = I.h;
   const c = cv.getContext('2d'); c.drawImage(base, 0, 0, I.w, I.h);
-  [['dog', st.d, 1], ['cat', st.c, 0]].forEach(([k, n, isDog]) => {
-    const t = I[k]; c.save(); c.translate(t.x, t.y); c.rotate(t.r); c.scale(t.s, t.s); eyes(c, isDog, n); c.restore();
-  });
+  for (const [k, n, isDog] of [['dog', st.d, 1], ['cat', st.c, 0]]) {
+    const t = I[k]; let g = c, tmp = null;
+    if (isDog && I.dogmask) { tmp = document.createElement('canvas'); tmp.width = I.w; tmp.height = I.h; g = tmp.getContext('2d'); }
+    g.save(); g.translate(t.x, t.y); g.rotate(t.r); g.scale(t.s, t.s); eyes(g, isDog, n); g.restore();
+    if (tmp) { g.globalCompositeOperation = 'destination-in'; g.drawImage(await load(I.dogmask), 0, 0, I.w, I.h); c.drawImage(tmp, 0, 0); }
+  }
   return cv.toDataURL('image/png');
 }
 
