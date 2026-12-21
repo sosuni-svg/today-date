@@ -238,13 +238,14 @@ fieldset.q legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 @media (max-width: 600px) { .tl li { grid-template-columns: 56px 1fr; } .tl::before { left: 27px; } }
 
 /* 캐릭터 그림 */
-.hrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.hrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .hrow .h { margin-bottom: 16px; }
 .mascot { display: block; height: auto; flex: none; user-select: none; -webkit-user-drag: none; }
-.mascot.dog { width: 110px; margin-bottom: 14px; }
-.mascot.pair { width: 132px; margin-bottom: 10px; }
-.mascot.plane { width: 62px; margin-bottom: 18px; }
-.hero { width: min(320px, 88%); }
-.wheelCap { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-top: 10px; font: 400 21px/1.2 var(--hd); }
-.wheelCap .mascot { width: 104px; margin: 0; }
-.empty .mascot { width: 220px; margin: 0 auto 6px; }
+.mascot.pair { width: 130px; margin-bottom: 10px; }
+.mascot.tile { width: 92px; margin-bottom: 12px; transform: rotate(3deg); filter: drop-shadow(2px 3px 0 rgba(31, 28, 36, .16)); }
+.hrow .mascot.tile:nth-of-type(1) { transform: rotate(-3deg); }
+.mascot.big-tile { width: 132px; margin: 0 auto 18px; }
+.hero { width: min(330px, 86%); margin: 4px auto 6px; }
+.wheelCap { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; font: 400 21px/1.2 var(--hd); }
+.wheelCap .mascot.tile { width: 84px; margin: 0; }
+.empty .mascot { width: 240px; margin: 0 auto 8px; }

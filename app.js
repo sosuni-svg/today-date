@@ -427,7 +427,7 @@ function renderPlanView() {
   const pl = S.plan, show = !pl || ui.showSetup;
   $('#setup').hidden = !show;
   $('#bBackPlan').hidden = !pl;
-  $('#planView').innerHTML = show ? '' : `<p class="kick">${esc(planRangeText(pl))}</p><div class="hrow"><h2 class="h">이렇게 놀아요</h2><img class="mascot pair" src="img/mascot-pair.png" width="309" height="176" alt=""></div>${planDaysHtml(pl, 'edit')}
+  $('#planView').innerHTML = show ? '' : `<p class="kick">${esc(planRangeText(pl))}</p><div class="hrow"><h2 class="h">이렇게 놀아요</h2><img class="mascot pair" src="img/pair.webp" width="844" height="547" alt=""></div>${planDaysHtml(pl, 'edit')}
     ${pl.note ? `<div class="note"><b>AI 메모</b>${esc(pl.note)}${pl.prev ? ' <button class="stop" data-act="undoFix">되돌리기</button>' : ''}</div>` : ''}
     <div class="acts"><button class="big" data-tab="brief">브리핑 보기</button><button class="ghost" data-act="aiReplan">AI한테 다시 짜달라기</button><button class="ghost" data-act="newPlan">새 계획 짜기</button></div>`;
   if (show) renderSetup();
@@ -534,13 +534,13 @@ function renderExcl() {
 function renderBrief() {
   const el = $('#briefBody'), pl = S.plan;
   if (!pl) {
-    el.innerHTML = `<div class="empty"><img class="mascot" src="img/mascot-pair.png" width="309" height="176" alt="">
+    el.innerHTML = `<div class="empty"><img class="mascot" src="img/pair.webp" width="844" height="547" alt="">
       <h2 class="h">브리핑이 아직 비어 있어요</h2><p>데이트 탭에서 시간표를 고르고 ‘정해줘!’를 누르면 여기에 계획이 모여요.</p>
       <div class="acts"><button class="big" data-tab="date">코스 정하러 가기</button></div></div>`;
     $('#fixPanel').hidden = true; return;
   }
   const missing = pl.slots.filter(p => { const it = pl.items['s' + p]; return it && it.type === 'meal' && !it.n; }).length;
-  el.innerHTML = `<p class="kick">${dateLabel(pl.date)}에 짠 계획 · ${esc(planRangeText(pl))}</p><h2 class="h">${pl.days > 1 && new Set(pl.slots.map(p => P(p).d)).size > 1 ? '우리 데이트 브리핑' : '오늘의 데이트 브리핑'}</h2>
+  el.innerHTML = `<p class="kick">${dateLabel(pl.date)}에 짠 계획 · ${esc(planRangeText(pl))}</p><div class="hrow"><h2 class="h">${pl.days > 1 && new Set(pl.slots.map(p => P(p).d)).size > 1 ? '우리 데이트 브리핑' : '오늘의 데이트 브리핑'}</h2><img class="mascot tile" src="img/tile-blanket.webp" width="337" height="286" alt=""></div>
     ${pl.date !== ymd() ? '<p class="warn">예전에 짠 계획이에요. 새로 하려면 아래 ‘새로 시작’을 눌러요.</p>' : ''}
     ${missing ? `<p class="warn">아직 안 정한 식사가 ${missing}끼 있어요. 아래에서 룰렛을 돌려요.</p>` : ''}
     ${planDaysHtml(pl, 'brief')}
