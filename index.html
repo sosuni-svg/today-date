@@ -6,7 +6,7 @@
 <title>오늘 뭐하지?</title>
 <meta name="claude:search" content="결정장애 커플을 위한 둘만의 데이트 결정 도우미입니다. 시간표에서 같이 있을 시간을 고르면 데이트 코스를 대신 정해주고, 메뉴 룰렛과 데이트 브리핑, 여행 성향 설문과 여행 계획을 제공합니다. 아이보리 종이에 검은 손그림 선과 연라벤더, 검은 강아지와 흰 고양이 캐릭터가 있는 모바일 앱 화면입니다. 커플 앱, 데이트 코스 추천, 메뉴 룰렛.">
 <meta name="description" content="결정장애 커플을 위한 둘만의 데이트 결정 도우미. 시간표에 맞춰 데이트 코스를 정해주고, 메뉴 룰렛과 AI 여행 계획까지.">
-<meta name="theme-color" content="#fbf9f6">
+<meta name="theme-color" content="#fefdfb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,7 +21,7 @@
 </head>
 <body>
 
-<header class="top"><div class="topin"><svg class="bfly" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-1.5-4-5.5-7.5-9.5-6.5S3 10 5.5 13c1.5 1.8 4.5 2.6 7 3-3 .6-6.5 2.4-6 6 .5 3.3 4.3 4 6.5 2 1.7-1.6 2.6-4.2 3-6.2.4 2 1.3 4.6 3 6.2 2.2 2 6 1.3 6.5-2 .5-3.6-3-5.4-6-6 2.5-.4 5.5-1.2 7-3 2.5-3 .5-7.5-3.5-8.5S17.5 7 16 11z"/><path d="M16 11v12"/></svg><h1>오늘 뭐하지?<span class="pair" id="pair">둘이 쓰는 결정 도우미</span></h1></div></header>
+<header class="top"><div class="topin"><svg class="bfly" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-1.5-4-5.5-7.5-9.5-6.5S3 10 5.5 13c1.5 1.8 4.5 2.6 7 3-3 .6-6.5 2.4-6 6 .5 3.3 4.3 4 6.5 2 1.7-1.6 2.6-4.2 3-6.2.4 2 1.3 4.6 3 6.2 2.2 2 6 1.3 6.5-2 .5-3.6-3-5.4-6-6 2.5-.4 5.5-1.2 7-3 2.5-3 .5-7.5-3.5-8.5S17.5 7 16 11z"/><path d="M16 11v12"/></svg><h1>오늘 뭐하지?<span class="pair" id="pair">둘이 쓰는 결정 도우미</span></h1><button class="homeBtn" id="bHome" aria-label="홈" hidden><span class="ic ic-home" aria-hidden="true"></span></button></div></header>
 <div class="banner" id="banner" role="status" hidden></div>
 
 <section class="wrap" id="v-load">
@@ -44,6 +44,22 @@
 </section>
 
 <main id="app" hidden>
+
+<section class="wrap tabv" id="t-home" hidden>
+  <div class="homeHead">
+    <h2 class="homeT">오늘 뭐하지?</h2>
+    <svg class="swoosh" viewBox="0 0 270 38" aria-hidden="true"><path d="M8 30C72 12 168 6 262 8"/><path d="M44 35C112 23 186 19 236 21"/></svg>
+    <span class="spark" aria-hidden="true"></span>
+  </div>
+  <p class="homeSub">둘이 함께할<br>오늘의 데이트를 골라볼까요?</p>
+  <img class="mascot homePair" src="img/pair.webp" width="844" height="547" alt="나란히 앉은 검은 강아지와 흰 고양이">
+  <div class="menu">
+    <button class="mbtn dark" data-go="date"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5 27.5 9.5v13L16 28.5 4.5 22.5v-13z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.5 9.5 16 15.5l11.5-6M16 15.5v13" fill="none" stroke="#1f1c24" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="9.5" r="1.7" fill="#1f1c24"/><circle cx="9" cy="16" r="1.5" fill="#1f1c24"/><circle cx="12" cy="22.5" r="1.5" fill="#1f1c24"/><circle cx="20" cy="18.5" r="1.5" fill="#1f1c24"/><circle cx="23.5" cy="15.5" r="1.5" fill="#1f1c24"/><circle cx="20" cy="24.5" r="1.5" fill="#1f1c24"/><circle cx="23.5" cy="21.5" r="1.5" fill="#1f1c24"/></svg><span>오늘 뭐하지?</span><i class="chev" aria-hidden="true"></i></button>
+    <button class="mbtn" data-go="plan"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="7" width="23" height="20" rx="3"/><path d="M4.5 13h23M11 4v5M21 4v5"/><path d="M10 18h.01M14.5 18h.01M19 18h.01M10 22h.01M14.5 22h.01" stroke-width="2.6"/></svg><span>데이트 계획 짜기</span><i class="chev" aria-hidden="true"></i></button>
+    <button class="mbtn" data-go="trip"><span class="ic ic-plane" aria-hidden="true"></span><span>여행 계획 세우기</span><i class="chev" aria-hidden="true"></i></button>
+    <button class="mbtn" data-go="brief"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6" width="19" height="22" rx="3"/><path d="M12 6V3.5h8V6"/><path d="M11 13h10M11 18h10M11 23h6"/></svg><span>우리 취향 브리핑</span><i class="chev" aria-hidden="true"></i></button>
+  </div>
+</section>
 
 <section class="wrap tabv" id="t-date">
   <div id="planView"></div>

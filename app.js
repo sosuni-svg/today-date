@@ -29,7 +29,7 @@ const slotShort = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`;
 const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], subs: [], planInit: false };
 function freshSetup() { return { days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, mix: null, sw: null, prefs: [{ mood: null, budget: null }] }; }
 const ui = {
-  tab: 'date', setup: freshSetup(), showSetup: false,
+  tab: 'home', setup: freshSetup(), showSetup: false,
   food: { meal: defMeal(), kind: 'any', taste: 'any', target: null }, wheel: [], foodPick: null,
   trip: { where: 'AI 추천', days: '1박 2일', budget: '30~70만원', theme: ['힐링'] },
   survey: {}, fix: { sel: [], why: [] }, tfix: { sel: [], why: [] }, tripId: null, claimFor: null
@@ -55,11 +55,12 @@ async function copy(text) {
   catch (e) { openModal('직접 복사해 주세요', `<p class="small">길게 눌러 전체 선택 후 복사하세요.</p><textarea id="copyArea" readonly>${esc(text)}</textarea>`); const a = $('#copyArea'); a.focus(); a.select(); }
 }
 function startMsg(m) { $('#startMsg').textContent = m || ''; }
-function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden = s !== 'start'; $('#app').hidden = s !== 'app'; }
+function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden = s !== 'start'; $('#app').hidden = s !== 'app'; $('#bHome').hidden = s !== 'app'; }
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
   $$('.tabs button').forEach(b => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (t === 'home') $('#bHome').setAttribute('aria-current', 'page'); else $('#bHome').removeAttribute('aria-current');
   if (t === 'brief') $('#briefDot').hidden = true;
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
   window.scrollTo(0, 0);
@@ -148,7 +149,7 @@ function subscribe() {
   S.subs.push(st.watchList(CP() + '/trips', l => { S.trips = l; renderTrips(); }, err, 20));
   S.subs.push(st.watchList(CP() + '/briefs', l => { S.briefs = l; renderHistory(); }, err, 30));
 }
-function enterApp() { lsSet('tdd_code', S.code); showStage('app'); subscribe(); renderAll(); setTab(ui.tab || 'date'); }
+function enterApp() { lsSet('tdd_code', S.code); showStage('app'); subscribe(); renderAll(); setTab(ui.tab || 'home'); }
 function leaveLocal(msg) {
   unsubAll(); lsSet('tdd_code', null);
   S.code = null; S.couple = null; S.plan = null; S.trips = []; S.briefs = [];
@@ -850,12 +851,18 @@ function openA2hs() {
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#bInstall').hidden = false; });
 addEventListener('appinstalled', () => { installEvt = null; $('#a2hs').hidden = true; toast('홈 화면에 추가됐어요!'); });
 
+/* ---------- 홈 ---------- */
+function goFromHome(go) {
+  if (go === 'plan') { ui.showSetup = true; setTab('date'); renderPlanView(); return; }
+  setTab(go);
+}
+
 /* ---------- 이벤트 ---------- */
 const byId = {
   bCreate: createSpace, bJoin: b => joinSpace(b, null),
   bDecide: b => decide(b, false), bDecideAI: b => decide(b, true), bPlanStop: () => aiCtl && aiCtl.abort(),
   bBackPlan: () => { ui.showSetup = false; renderPlanView(); window.scrollTo(0, 0); },
-  bSpin: spin, bShuffle: () => { ui.foodPick = null; renderFoodResult(); refreshWheel(false); },
+  bHome: () => setTab('home'), bSpin: spin, bShuffle: () => { ui.foodPick = null; renderFoodResult(); refreshWheel(false); },
   bFix: runFix, bFixClose: () => { $('#fixPanel').hidden = true; }, bFixStop: () => aiCtl && aiCtl.abort(),
   bSurveySave: saveSurvey, bSurveyClose: () => { $('#surveyForm').hidden = true; },
   bTrip: runTrip, bTripStop: () => aiCtl && aiCtl.abort(), bTripFix: runTripFix, bTripFixClose: () => { $('#tripFix').hidden = true; }, bTripFixStop: () => aiCtl && aiCtl.abort(),
@@ -890,6 +897,7 @@ document.addEventListener('click', e => {
   else if (b.dataset.set) onSet(b);
   else if (b.dataset.pref != null) { const pr = ui.setup.prefs[+b.dataset.pref]; if (pr) { pr[b.dataset.k] = b.dataset.v; renderSetup(); } }
   else if (b.dataset.os) setOS(b.dataset.os);
+  else if (b.dataset.go) goFromHome(b.dataset.go);
   else if (b.dataset.tab) { closeModal(); setTab(b.dataset.tab); }
   else if (b.dataset.dis) toggleDis(b.dataset.dis);
   else if (b.dataset.act && acts[b.dataset.act]) acts[b.dataset.act](b);
