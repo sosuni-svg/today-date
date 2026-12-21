@@ -271,3 +271,109 @@ fieldset.q legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 .mbtn.dark { background: var(--ink) var(--grain); color: var(--bg); }
 .mbtn svg, .mbtn .ic { width: 32px; height: 32px; justify-self: center; }
 .chev { width: 11px; height: 11px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(-45deg); justify-self: center; }
+
+/* ---------- 날짜 · 날씨 ---------- */
+.dateRow { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; align-items: end; margin: 4px 0 12px; }
+.dateRow label { grid-column: 1 / -1; margin: 0; }
+.dateRow input { min-width: 0; }
+.dateRow #bWx { min-height: 48px; }
+#bWx[aria-pressed=false] { opacity: .6; text-decoration: line-through; }
+.wxl { font-size: 13px; color: var(--skyd); margin: 2px 0 8px; font-weight: 600; }
+.wxl.bad { color: var(--ink); background: var(--sky); border: 1.5px dashed var(--skym); border-radius: var(--sk3); padding: 6px 12px; display: block; width: fit-content; max-width: 100%; }
+.dd { font: 600 13px/1 'IBM Plex Sans KR', sans-serif; color: var(--mute); margin-left: 6px; }
+.occ { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: var(--lavs) var(--grain); border: 2px solid var(--ink); border-radius: var(--sk2); padding: 10px 14px; margin: 0 0 12px; font-size: 15px; }
+.occ b { font: 400 19px/1.2 var(--hd); }
+
+/* ---------- 지도 ---------- */
+.maps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.maps i { font-style: normal; font-size: 13px; color: var(--mute); margin-right: 2px; }
+.maps a { font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; border: 1.5px solid var(--ink); border-radius: 999px; padding: 5px 11px; background: var(--card); min-height: 30px; display: inline-flex; align-items: center; }
+.maps a:active { background: var(--lavs); }
+.fres .maps { justify-content: center; margin: 8px 0 4px; }
+
+/* ---------- 위시리스트 ---------- */
+details.wishBox { margin: 26px 0 8px; border: 2.5px dashed var(--ink); border-radius: var(--sk); padding: 0 16px 4px; background: var(--card); }
+details.wishBox summary { font: 400 21px/1.2 var(--hd); padding: 15px 0; cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+details.wishBox summary::after { content: '+'; margin-left: auto; font: 400 24px/1 var(--hd); }
+details.wishBox[open] summary::after { content: '−'; }
+details.wishBox .chips.sub { margin-bottom: 14px; }
+.cnt { font: 600 13px/1 'IBM Plex Sans KR', sans-serif; background: var(--lav); color: var(--onlav); border-radius: 999px; padding: 4px 9px; }
+.cnt:empty { display: none; }
+.wl { list-style: none; margin: 0; padding: 0; }
+.wl li { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 2px dashed var(--line); }
+.wl li > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.wl li b { font: 400 19px/1.25 var(--hd); }
+.wl li .by { margin-left: 0; }
+.wl li.done b { text-decoration: line-through; color: var(--mute); }
+.x { flex: none; width: 36px; height: 36px; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--mute); }
+.x:active { background: var(--lavs); }
+
+/* ---------- 브리핑 하위 화면 ---------- */
+.seg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 18px; }
+.seg3 button { padding: 8px 4px; }
+
+/* ---------- 기록장 ---------- */
+.stars { display: flex; gap: 4px; }
+.star { width: 46px; height: 46px; font-size: 32px; line-height: 1; color: var(--line); -webkit-text-stroke: 1.5px var(--ink); }
+.star[aria-pressed=true] { color: var(--ink); }
+.vh { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; min-height: 0; }
+.pick { display: inline-flex; align-items: center; margin: 0; cursor: pointer; }
+.pick.off { opacity: .4; pointer-events: none; }
+.vh:focus-visible + .pick { outline: 3px solid var(--skym); outline-offset: 2px; }
+.thumbs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.thumbs:empty { display: none; }
+.th { position: relative; width: 84px; height: 84px; }
+.th img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--sk3); border: 2px solid var(--ink); }
+.th button { position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 17px; line-height: 1; }
+.rates { display: grid; gap: 8px; margin: 0 0 10px; }
+.rate { background: var(--lavs); border-radius: var(--sk2); padding: 10px 12px; }
+.rate b { font: 400 18px/1.2 var(--hd); margin-right: 8px; }
+.rate p { margin: 4px 0 0; font-size: 15px; }
+.st { color: var(--ink); letter-spacing: 1px; font-style: normal; }
+.ph { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 4px 0 10px; }
+.phb { aspect-ratio: 1; padding: 0; border-radius: var(--sk3); overflow: hidden; border: 2px solid var(--ink); }
+.phb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phph { grid-column: 1 / -1; font-size: 14px; color: var(--mute); padding: 10px 0; }
+.bigPhoto { width: 100%; max-height: 62vh; object-fit: contain; border-radius: var(--sk2); display: block; margin: 6px 0 4px; }
+
+/* ---------- 비용 · 가계부 ---------- */
+.costBox { margin-top: 26px; border-top: 2.5px dashed var(--ink); }
+.costForm { border: 2.5px solid var(--ink); border-radius: var(--sk); padding: 14px 16px 6px; background: var(--card); margin: 12px 0 18px; }
+.costForm .lab:first-child { margin-top: 0; }
+.costForm .row + .row { margin-top: 8px; }
+.costForm #pcAmt, .costForm #ledAmt { flex: 0 0 34%; min-width: 0; }
+.costForm .row > input { min-width: 0; }
+.inl { margin: 0; align-self: center; flex: none; }
+.cl { list-style: none; margin: 0; padding: 0; }
+.cl li { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 2px dashed var(--line); }
+.cl li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cl li b { font: 400 19px/1.25 var(--hd); }
+.cl li .by { margin-left: 0; }
+.cl li.settle b { color: var(--skyd); }
+.amt { font-weight: 600; font-size: 15px; white-space: nowrap; }
+.sum { font-size: 15px; margin: 12px 0 0; line-height: 1.6; word-break: keep-all; }
+.sum b { font: 400 22px/1 var(--hd); }
+.balBox { background: var(--lavs) var(--grain); border: 2.5px solid var(--ink); border-radius: var(--sk); padding: 18px; text-align: center; }
+.balBox .bal { font: 400 22px/1.35 var(--hd); margin: 0 0 12px; word-break: keep-all; }
+.balBox .bal:only-child { margin: 0; }
+details.mon { border-bottom: 2.5px solid var(--ink); }
+details.mon summary { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 0; cursor: pointer; list-style: none; }
+details.mon summary b { font: 400 21px/1.2 var(--hd); }
+details.mon summary span { font-weight: 600; font-size: 15px; }
+
+/* ---------- 우리 탭 상자 ---------- */
+.box { border: 2.5px solid var(--ink); border-radius: var(--sk); padding: 4px 16px 14px; background: var(--card); margin: 26px 0 0; }
+.box .lab { margin-top: 16px; }
+.box .row > select { flex: 1; min-width: 0; }
+
+/* ---------- 홈 D-day ---------- */
+.dday { width: min(340px, 92%); margin: 4px auto 18px; text-align: center; }
+.dday:empty { display: none; }
+.ddN { font: 400 24px/1.2 var(--hd); margin: 0 0 8px; }
+.ddN b { font-size: 30px; }
+.ddL { list-style: none; margin: 0 0 10px; padding: 0; border: 2px solid var(--ink); border-radius: var(--sk2); background: var(--card); }
+.ddL li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 9px 14px; text-align: left; font-size: 15px; }
+.ddL li + li { border-top: 2px dashed var(--line); }
+.ddL li b { font: 400 20px/1 var(--hd); min-width: 54px; text-align: right; }
+.ddL:empty { display: none; }
+.ddEmpty { font-size: 14px; font-weight: 600; color: var(--mute); text-decoration: underline wavy var(--skym); text-underline-offset: 4px; min-height: 40px; }

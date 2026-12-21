@@ -1,6 +1,14 @@
-# 빌드 없이 폴더 그대로 올려요.
+# 화면 파일은 public 폴더, 알림 보내는 함수는 netlify/functions 폴더예요.
 [build]
-  publish = "."
+  publish = "public"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["firebase-admin"]
 
 # 고친 내용이 바로 보이도록, 화면 파일은 매번 새로 확인해요.
 [[headers]]
@@ -14,3 +22,14 @@
   for = "/icons/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"

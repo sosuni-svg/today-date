@@ -1,5 +1,5 @@
 // 저장소 연결: Firebase(둘이 함께) 또는 체험 모드(이 기기에만)
-import { firebaseConfig, RECAPTCHA_KEY, AI_MODEL } from './config.js';
+import { firebaseConfig, RECAPTCHA_KEY, AI_MODEL, VAPID_KEY } from './config.js';
 
 const CDN = 'https://www.gstatic.com/firebasejs/13.4.0/';
 export const configured = !!(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -41,7 +41,7 @@ export async function connect() {
         model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.9 }
       });
     } catch (e) { console.warn('AI 설정 실패', e); }
-    return fireStore(fs, db, uid, model);
+    return fireStore(fs, db, uid, model, { app, auth });
   } catch (e) {
     console.error('Firebase 연결 실패', e);
     return demoStore(true);
@@ -65,17 +65,30 @@ function joinLogic(d, uid, nick, claim) {
   return { members, profiles, aliases };
 }
 
-function fireStore(fs, db, uid, model) {
+function fireStore(fs, db, uid, model, ctx) {
   const ref = p => fs.doc(db, p);
   const data = s => (s.exists() ? s.data() : null);
   return {
-    mode: 'firebase', uid, hasAI: !!model,
+    mode: 'firebase', uid, hasAI: !!model, canPush: !!VAPID_KEY,
     async get(p) { return data(await timeout(fs.getDoc(ref(p)), 12000)); },
     set: (p, d) => fs.setDoc(ref(p), d),
     update: (p, d) => fs.updateDoc(ref(p), d),
     del: p => fs.deleteDoc(ref(p)),
     watch(p, cb, err) {
       return fs.onSnapshot(ref(p), s => cb(data(s), { fromCache: s.metadata.fromCache, pending: s.metadata.hasPendingWrites }), err);
+    },
+    async listWhere(p, field, val) {
+      const q = await timeout(fs.getDocs(fs.query(fs.collection(db, p), fs.where(field, '==', val))), 12000);
+      return q.docs.map(d => ({ id: d.id, ...d.data() }));
+    },
+    idToken: () => ctx.auth.currentUser ? ctx.auth.currentUser.getIdToken() : Promise.resolve(null),
+    async pushToken(reg) {
+      const m = await import(CDN + 'firebase-messaging.js');
+      if (!(await m.isSupported())) throw { code: 'push_unsupported' };
+      return m.getToken(m.getMessaging(ctx.app), { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    },
+    async pushOff() {
+      try { const m = await import(CDN + 'firebase-messaging.js'); await m.deleteToken(m.getMessaging(ctx.app)); } catch (e) {}
     },
     watchList(p, cb, err, n = 30) {
       return fs.onSnapshot(fs.query(fs.collection(db, p), fs.orderBy('createdAt', 'desc'), fs.limit(n)),
@@ -125,7 +138,12 @@ function demoStore(failed) {
   const emit = () => setTimeout(() => subs.forEach(f => f()), 0);
   const setPath = (o, path, v) => { const ks = path.split('.'); let x = o; ks.slice(0, -1).forEach(k => { if (!x[k] || typeof x[k] !== 'object') x[k] = {}; x = x[k]; }); x[ks[ks.length - 1]] = v; };
   const api = {
-    mode: 'demo', failed, uid, hasAI: false,
+    mode: 'demo', failed, uid, hasAI: false, canPush: false,
+    async listWhere(p, field, val) {
+      const depth = p.split('/').length + 1;
+      return Object.keys(db).filter(k => k.startsWith(p + '/') && k.split('/').length === depth && db[k] && db[k][field] === val).map(k => ({ id: k.split('/').pop(), ...clone(db[k]) }));
+    },
+    idToken: async () => null, pushToken: async () => { throw { code: 'push_unsupported' }; }, pushOff: async () => {},
     async get(p) { return clone(db[p]); },
     async set(p, d) { db[p] = clone(d); save(); emit(); },
     async update(p, d) { if (!db[p]) throw { code: 'not-found' }; const o = clone(db[p]); for (const [k, v] of Object.entries(d)) setPath(o, k, clone(v)); db[p] = o; save(); emit(); },
