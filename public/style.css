@@ -389,3 +389,35 @@ details.mon summary span { font-weight: 600; font-size: 15px; }
 .selw { position: relative; }
 .selw select { appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 2px 28px 2px 0; min-height: 36px; font-size: 18px; font-weight: 500; opacity: .75; }
 .selw::after { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-75%) rotate(45deg); opacity: .55; pointer-events: none; }
+
+/* 여행 테마: 요약 + 검색 팝업 */
+.thead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.thead h4 { margin: 0; }
+.tcount { font-size: 13px; font-weight: 600; border-radius: 999px; padding: 4px 12px; background: light-dark(#e1f3e5, #25402c); color: light-dark(#2a7a3b, #86d79b); }
+.tcount.none { background: light-dark(#efecf6, #39334a); color: var(--mute); }
+.tcard .chips .tchip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px 8px 16px; border: 0; border-radius: 999px; background: var(--lavs); color: var(--ink); font-weight: 600; font-size: 16px; }
+.tchip b { font-weight: 600; opacity: .6; margin-left: 2px; }
+.tnone { margin: 0; }
+.trow { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 14px; padding: 14px 2px 2px; border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, var(--card)); background: none; font-size: 17px; color: var(--mute); text-align: left; }
+.trow::after { content: ''; width: 9px; height: 9px; border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); margin-right: 4px; }
+.tmodal { padding: 0; z-index: 55; }
+.tsheet { background: var(--card); width: 100%; max-width: 520px; max-height: 88dvh; display: flex; flex-direction: column; border-radius: 28px 28px 0 0; padding: 20px 18px 0; border: 2.5px solid var(--ink); border-bottom: 0; }
+.tsh { display: flex; align-items: center; justify-content: space-between; }
+.tsh h3 { margin: 0; font: 400 26px/1.2 var(--hd); }
+.tx { border: 0; background: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+.tsub { margin: 2px 0 12px; }
+.tsearch { position: relative; margin-bottom: 12px; }
+.tsearch svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); opacity: .55; }
+.tsearch input { border: 0; background: color-mix(in srgb, var(--ink) 8%, var(--card)); border-radius: 16px; padding-left: 44px; }
+.tbody { overflow: auto; flex: 1; min-height: 120px; padding-bottom: 10px; overscroll-behavior: contain; }
+.thl { margin: 4px 0 10px; font-size: 14px; color: var(--mute); font-weight: 600; }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tgrid button { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 10px 12px; border: 2px solid color-mix(in srgb, var(--ink) 14%, var(--card)); border-radius: 18px; background: var(--card); text-align: left; font-weight: 600; font-size: 16px; }
+.tgrid .ti { font-size: 24px; line-height: 1; }
+.tgrid .ck { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink) 25%, var(--card)); position: relative; flex: none; }
+.tgrid button[aria-pressed=true] { background: var(--lavs); border-color: var(--lav); }
+.tgrid button[aria-pressed=true] .ck { background: var(--lav); border-color: var(--lav); }
+.tgrid button[aria-pressed=true] .ck::after { content: ''; position: absolute; left: 6px; top: 2px; width: 6px; height: 11px; border-right: 2.5px solid var(--onlav); border-bottom: 2.5px solid var(--onlav); transform: rotate(40deg); }
+.tfoot { padding: 10px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--card); }
+.tfoot .big { width: 100%; }
+body.noscroll { overflow: hidden; }

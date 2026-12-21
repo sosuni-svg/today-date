@@ -203,7 +203,7 @@
     <div class="tcard"><h4>여행 지역</h4><div class="chips pill" id="tw"></div></div>
     <div class="tcard"><label for="tdSel">여행 기간</label><div class="selw"><select id="tdSel"></select></div></div>
     <div class="tcard"><label for="tbSel">2인 예산</label><div class="selw"><select id="tbSel"></select></div></div>
-    <div class="tcard"><h4>여행 테마 <small>(2개까지)</small></h4><div class="chips pill" id="tt"></div></div>
+    <div class="tcard"><div class="thead"><h4>여행 테마</h4><span class="tcount" id="ttCount"></span></div><div class="chips" id="tt"></div><button class="trow" data-act="openTheme" id="bTheme">테마 변경하기</button></div>
   </div>
   <label for="tDest">가고 싶은 곳</label><input id="tDest" maxlength="40" placeholder="예: 제주, 강릉, 오사카 (비워둬도 돼요)">
   <label for="tWhen">언제</label>
@@ -323,6 +323,15 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal tmodal" id="themeModal" hidden>
+  <div class="tsheet" role="dialog" aria-modal="true" aria-labelledby="themeT">
+    <div class="tsh"><h3 id="themeT">여행 테마 선택</h3><button class="tx" data-act="closeTheme" id="bThemeClose" aria-label="닫기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
+    <p class="small tsub">취향에 맞는 여행을 골라보세요. 최대 2개</p>
+    <div class="tsearch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="themeQ" type="search" placeholder="여행 테마 검색" autocomplete="off" maxlength="20" aria-label="여행 테마 검색"></div>
+    <div class="tbody"><p class="thl" id="themeHead">추천 테마</p><div class="tgrid" id="themeGrid"></div><p class="small" id="themeNone" hidden>맞는 테마가 없어요. 다른 말로 검색해 보세요.</p></div>
+    <div class="tfoot"><button class="big" data-act="closeTheme" id="bThemeDone">완료</button></div>
+  </div>
+</div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

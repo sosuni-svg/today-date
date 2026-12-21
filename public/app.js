@@ -1,7 +1,7 @@
 // 오늘 뭐하지? — 화면과 동작
 import { connect } from './store.js';
 import { dailyWeather } from './weather.js';
-import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, DAYN, FIXWHY, TFIXWHY } from './data.js';
+import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
 /* ---------- 도우미 ---------- */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -95,6 +95,7 @@ function onSet(b) {
   }
   syncPressed();
   if (o === 'food') { ui.foodPick = null; refreshWheel(false); renderFoodResult(); }
+  if (o === 'trip' && k === 'theme') renderThemeSummary();
 }
 
 /* ---------- 저장 ---------- */
@@ -938,9 +939,30 @@ async function saveSurvey() {
   if (await updProfile({ survey: { a: { ...ui.survey }, at: Date.now() } })) toast('설문을 저장했어요');
   renderTripStatus();
 }
+/* ---------- 여행 테마 팝업 ---------- */
+const themeKey = s => String(s).toLowerCase().replace(/[\s·]/g, '');
+function themeCnt() { return (ui.trip.theme || []).length; }
+function renderThemeSummary() {
+  const t = ui.trip.theme || [];
+  $('#ttCount').textContent = t.length ? `${t.length}개 선택됨` : '선택 안 함';
+  $('#ttCount').classList.toggle('none', !t.length);
+  $('#tt').innerHTML = t.length ? t.map(x => `<button class="tchip" data-act="dropTheme" data-v="${esc(x)}" aria-label="${esc(x)} 빼기"><span aria-hidden="true">${THEME_ICON[x] || ''}</span>${esc(x)}<b aria-hidden="true">×</b></button>`).join('') : '<p class="small tnone">선택된 테마가 없어요. 비워두면 AI가 알아서 골라요.</p>';
+  $('#bTheme').textContent = '테마 변경하기';
+  const done = $('#bThemeDone'); if (done) done.textContent = `완료 · ${t.length}/2`;
+}
+function renderThemeGrid() {
+  const q = themeKey($('#themeQ').value);
+  const list = TRIPC.theme.filter(n => !q || themeKey(n).includes(q));
+  $('#themeHead').textContent = q ? `검색 결과 ${list.length}개` : '추천 테마';
+  $('#themeGrid').innerHTML = list.map(n => `<button data-set="trip.theme" data-multi="2" data-v="${esc(n)}" aria-pressed="false"><span class="ti" aria-hidden="true">${THEME_ICON[n] || ''}</span><span>${esc(n)}</span><i class="ck" aria-hidden="true"></i></button>`).join('');
+  $('#themeNone').hidden = list.length > 0;
+  syncPressed();
+}
+function openTheme() { $('#themeQ').value = ''; renderThemeGrid(); renderThemeSummary(); $('#themeModal').hidden = false; document.body.classList.add('noscroll'); $('#bThemeClose').focus(); }
+function closeTheme() { if ($('#themeModal').hidden) return; $('#themeModal').hidden = true; document.body.classList.remove('noscroll'); renderThemeSummary(); $('#bTheme').focus(); }
 function renderStaticChips() {
   const g = (id, key, multi) => { $('#' + id).innerHTML = TRIPC[key].map(o => `<button data-set="trip.${key}" data-v="${esc(o)}"${multi ? ` data-multi="${multi}"` : ''}>${esc(o)}</button>`).join(''); };
-  g('tw', 'where'); g('tt', 'theme', 2);
+  g('tw', 'where'); renderThemeSummary();
   [['tdSel', 'days'], ['tbSel', 'budget']].forEach(([id, key]) => {
     const el = $('#' + id);
     el.innerHTML = TRIPC[key].map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
@@ -1364,6 +1386,7 @@ const acts = {
   undoTrip: () => { const t = curTrip(); if (t && t.prev) { const { id, ...rest } = t; saveTrip(t.id, { ...rest, plan: t.prev, prev: null }); } },
   copyCode: () => copy(S.code || ''), copyInvite: () => copy(inviteText()),
   claim: b => confirm2(b, '나 맞아요? 한 번 더 누르기', () => joinSpace($('#bJoin'), b.dataset.id)),
+  openTheme, closeTheme, dropTheme: b => { ui.trip.theme = (ui.trip.theme || []).filter(x => x !== b.dataset.v); renderThemeSummary(); },
   rmCustom: b => { const me = myProfile(); updProfile({ custom: (me.custom || []).filter(x => x !== b.dataset.v) }); }
 };
 document.addEventListener('click', e => {
@@ -1388,7 +1411,9 @@ $('#recPhotos').addEventListener('change', e => { const f = [...e.target.files];
 $('#history').addEventListener('toggle', e => { if (e.target.open && e.target.dataset.id) loadPhotos(e.target.dataset.id); }, true);
 ['#pcAmt', '#ledAmt'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') addCost(s === '#pcAmt' ? 'cost' : 'led'); }));
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); if (!$('#a2hs').hidden) byId.bA2Close(); } });
+$('#themeModal').addEventListener('click', e => { if (e.target.id === 'themeModal') closeTheme(); });
+$('#themeQ').addEventListener('input', renderThemeGrid);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTheme(); closeModal(); if (!$('#a2hs').hidden) byId.bA2Close(); } });
 
 /* ---------- 시작 ---------- */
 async function start() {
