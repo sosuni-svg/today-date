@@ -1,12 +1,12 @@
 // Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 복사한 값을 넣어요.
 // 값이 비어 있으면 사이트는 '체험 모드'로 열리고, 이 기기에만 저장돼요.
 export const firebaseConfig = {
-  apiKey: '',
-  authDomain: '',
-  projectId: '',
-  storageBucket: '',
-  messagingSenderId: '',
-  appId: ''
+  apiKey: 'AIzaSyC8f1NYOMp53dAyac3SQyeV4iLqXCWZYNY',
+  authDomain: 'today-date-ae6c9.firebaseapp.com',
+  projectId: 'today-date-ae6c9',
+  storageBucket: 'today-date-ae6c9.firebasestorage.app',
+  messagingSenderId: '520617235256',
+  appId: '1:520617235256:web:e882386f7910a6bf5867cd'
 };
 
 // App Check(reCAPTCHA Enterprise) 웹 키. AI 기능을 쓰려면 필요해요.
