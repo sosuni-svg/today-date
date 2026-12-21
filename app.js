@@ -658,7 +658,7 @@ function renderTripStatus() {
 }
 function openSurvey() {
   ui.survey = { ...(surveyOf(S.uid) || {}) };
-  $('#surveyQs').innerHTML = SURVEY.map(q => `<fieldset class="q"><legend>${esc(q.q)}</legend><div class="chips">${q.o.map(o => `<button data-set="survey.${q.k}" data-v="${esc(o)}"${q.multi ? ` data-multi="${q.multi}"` : ''}>${esc(o)}</button>`).join('')}</div></fieldset>`).join('');
+  $('#surveyQs').innerHTML = SURVEY.map(q => `<fieldset class="q"><legend>${esc(q.q)}</legend><div class="chips${!q.multi && q.o.length === 3 ? ' tri' : ''}">${q.o.map(o => `<button data-set="survey.${q.k}" data-v="${esc(o)}"${q.multi ? ` data-multi="${q.multi}"` : ''}>${esc(o)}</button>`).join('')}</div></fieldset>`).join('');
   $('#surveyForm').hidden = false; $('#surveyMsg').textContent = ''; syncPressed();
   $('#surveyForm').scrollIntoView({ behavior: smooth(), block: 'start' });
 }

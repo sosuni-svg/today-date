@@ -167,6 +167,8 @@ details.hi summary span { font-size: 14px; color: var(--mute); }
 .pp button { margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--lav); min-height: 36px; }
 fieldset.q { border: 0; margin: 0 0 16px; padding: 0; }
 fieldset.q legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
+.chips.tri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chips.tri button { border-radius: 14px; padding: 8px 6px; font-size: 14px; line-height: 1.3; word-break: keep-all; }
 .sform { margin-top: 12px; background: var(--card); border-radius: 20px; padding: 18px; border: 3px solid var(--lav); }
 .scrollx { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; } .scrollx button { flex: none; }
 .plan { margin-top: 18px; background: var(--card); border-radius: 24px; padding: 20px; border: 3px solid var(--lavs); }
