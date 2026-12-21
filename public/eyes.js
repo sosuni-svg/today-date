@@ -26,22 +26,18 @@ const ORIG = {
   peek: { src: 'img/tile-peek.webp', dog: [[64,192,108,222],[106,208,122,223],[137,190,158,219],[163,178,180,203]], cat: [[188,178,226,228],[238,203,298,234]] },
 };
 const IMGS = {
-  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp?v=2', dogmask: 'img/pair-dogmask.png?v=2', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
-  peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp?v=2', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
+  pair: { w: 844, h: 547, eyeless: 'img/pair-eyeless.webp?v=2', dogmask: 'img/pair-dogmask.png?v=2', nodog: 'img/pair-nodog.webp?v=3', nocat: 'img/pair-nocat.webp?v=3', dog: { x: 307, y: 302, r: -.1, s: .73 }, cat: { x: 591, y: 316, r: .28, s: .59 } },
+  peek: { w: 340, h: 336, eyeless: 'img/peek-eyeless.webp?v=2', nodog: 'img/peek-nodog.webp?v=3', nocat: 'img/peek-nocat.webp?v=3', dog: { x: 124, y: 204, r: -.12, s: .26 }, cat: { x: 236, y: 210, r: .22, s: .25 } },
 };
 const loaded = {};
 function load(src) { return loaded[src] || (loaded[src] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; })); }
 
 export async function compose(key, st) {
-  const I = IMGS[key], base = await load(I.eyeless);
+  const I = IMGS[key], base = (st.d >= 0 && st.c >= 0) ? await load(I.eyeless) : st.d >= 0 ? await load(I.nodog) : st.c >= 0 ? await load(I.nocat) : await load(ORIG[key].src);
   const cv = document.createElement('canvas'); cv.width = I.w; cv.height = I.h;
   const c = cv.getContext('2d'); c.drawImage(base, 0, 0, I.w, I.h);
   for (const [k, n, isDog] of [['dog', st.d, 1], ['cat', st.c, 0]]) {
-    if (n < 0) { // 원래 눈: 원본 그림에서 눈 자리만 가져와요
-      const o = await load(ORIG[key].src), sx = o.naturalWidth / I.w, sy = o.naturalHeight / I.h;
-      for (const [x0, y0, x1, y1] of ORIG[key][k]) { const X = x0 - 4, Y = y0 - 4, W = x1 - x0 + 8, H = y1 - y0 + 8; c.drawImage(o, X * sx, Y * sy, W * sx, H * sy, X, Y, W, H); }
-      continue;
-    }
+    if (n < 0) continue;
     const t = I[k]; let g = c, tmp = null;
     if (isDog && I.dogmask) { tmp = document.createElement('canvas'); tmp.width = I.w; tmp.height = I.h; g = tmp.getContext('2d'); }
     g.save(); g.translate(t.x, t.y); g.rotate(t.r); g.scale(t.s, t.s); eyes(g, isDog ? 0 : 1, n); g.restore();
