@@ -1,0 +1,30 @@
+rules_version = '2';
+// 오늘 뭐하지? — Firestore 보안 규칙
+// 초대코드가 공간의 열쇠예요. 공간 안의 기록(계획·브리핑·여행)은 두 사람만 읽고 쓸 수 있어요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function coupleOf(code) { return get(/databases/$(database)/documents/couples/$(code)).data; }
+    function isMember(code) { return signedIn() && request.auth.uid in coupleOf(code).members; }
+
+    match /couples/{code} {
+      // 코드를 아는 사람만 한 공간씩 열어볼 수 있어요. 목록 조회는 막아요.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.members == [request.auth.uid];
+      // 이미 멤버이거나, 새로 들어오거나(빈자리), 기기를 바꿔 내 자리를 되찾을 때만 바꿀 수 있어요.
+      allow update: if signedIn()
+        && request.resource.data.members.size() <= 2
+        && request.auth.uid in request.resource.data.members
+        && (request.auth.uid in resource.data.members
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'profiles', 'aliases']));
+      allow delete: if false;
+
+      match /{sub}/{docId} {
+        allow read, write: if isMember(code);
+      }
+    }
+  }
+}

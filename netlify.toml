@@ -1,0 +1,16 @@
+# 빌드 없이 폴더 그대로 올려요.
+[build]
+  publish = "."
+
+# 고친 내용이 바로 보이도록, 화면 파일은 매번 새로 확인해요.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
