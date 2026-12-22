@@ -553,3 +553,93 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 #cWheelSpin { width: 100%; height: 100%; transition: transform 4.2s cubic-bezier(.12, .72, .16, 1); will-change: transform; }
 #cWheel { width: 100%; height: 100%; display: block; overflow: visible; }
 #cWheel path { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+
+/* ---------- 데이트 신청서 ---------- */
+.mailBtn { margin-left: auto; position: relative; width: 44px; height: 44px; display: grid; place-items: center; border: 2.5px solid var(--ink); background: var(--card); border-radius: var(--sk3); color: var(--ink); flex: none; }
+.mailBtn[hidden] { display: none; }
+.mailBtn svg { width: 24px; height: 24px; }
+.mailBtn .mailDot { position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ef5b7b; border: 2px solid var(--bg); }
+.mailBtn.shake { animation: mailShake 2.4s ease-in-out infinite; transform-origin: 50% 80%; }
+@keyframes mailShake { 0%, 55%, 100% { transform: rotate(0); } 60% { transform: rotate(-14deg); } 66% { transform: rotate(12deg); } 72% { transform: rotate(-10deg); } 78% { transform: rotate(8deg); } 84% { transform: rotate(-4deg); } 90% { transform: rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .mailBtn.shake { animation: none; } }
+
+#t-invite .ivTop { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
+.ivPhotoBox { position: relative; }
+.ivSlides { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border: 2.5px solid var(--ink); border-radius: var(--sk); background: var(--sky); aspect-ratio: 1; touch-action: pan-x; }
+.ivSlides::-webkit-scrollbar { display: none; }
+.ivSlide { flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center; position: relative; }
+.ivSlide img { width: 92%; height: 92%; object-fit: contain; pointer-events: none; }
+.ivSlide.gal { cursor: pointer; text-align: center; font: 400 16px/1.3 var(--hd); color: var(--skyd); }
+.ivSlide.gal img { object-fit: cover; width: 100%; height: 100%; border-radius: 14px; }
+.ivSlide.gal svg { width: 34px; height: 34px; display: block; margin: 0 auto 4px; }
+.ivSlide.gal .chg { position: absolute; right: 6px; bottom: 6px; background: var(--ink); color: var(--bg); font: 400 13px/1 var(--hd); padding: 6px 9px; border-radius: 10px; }
+.ivDots { display: flex; justify-content: center; gap: 5px; margin-top: 7px; }
+.ivDots i { width: 7px; height: 7px; border-radius: 50%; background: var(--skym); }
+.ivDots i.on { background: var(--ink); }
+.ivTo .ivToRow { display: flex; align-items: center; gap: 6px; }
+.ivTo input { width: 100%; min-width: 0; font: 400 24px/1.2 var(--hd); border: 0; border-bottom: 2.5px dashed var(--ink); background: transparent; color: var(--ink); padding: 2px 2px; }
+.ivTo span { font: 400 20px/1.2 var(--hd); white-space: nowrap; }
+.ivTo p { margin: 8px 0 0; font: 400 17px/1.35 var(--hd); color: var(--skyd); }
+.ivTo p svg { width: 16px; height: 16px; fill: #ef5b7b; vertical-align: -2px; }
+.ivRow, .ivMsg { display: block; border: 2.5px solid var(--ink); background: var(--card); border-radius: var(--sk2); padding: 10px 14px 12px; margin-bottom: 10px; position: relative; }
+.ivRow > span, .ivMsg > span { display: flex; align-items: center; gap: 6px; font: 400 16px/1.2 var(--hd); color: var(--skyd); margin-bottom: 4px; }
+.ivRow > span svg, .ivMsg > span svg { width: 18px; height: 18px; }
+.ivRow input, .ivMsg textarea { width: 100%; border: 0; background: transparent; color: var(--ink); font: 600 16px/1.4 'IBM Plex Sans KR', sans-serif; padding: 2px 0; outline: none; resize: none; }
+.ivMsg em { position: absolute; right: 12px; bottom: 8px; font-style: normal; font-size: 12px; color: var(--mute); }
+#t-invite .acts { margin-top: 6px; }
+#t-invite .big svg { width: 18px; height: 18px; fill: currentColor; vertical-align: -3px; }
+
+/* 접히는 연출 */
+.sendFx, .ltrView { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(3px); display: grid; place-items: center; }
+.sendFx[hidden], .ltrView[hidden] { display: none; }
+.sfStage { position: relative; width: 260px; height: 340px; perspective: 900px; }
+.sfStage.go { animation: sfFly .7s 3.2s cubic-bezier(.5, 0, .9, .4) forwards; }
+@keyframes sfFly { to { transform: translateY(-120vh) rotate(-8deg) scale(.7); opacity: 0; } }
+.sfPaper { position: absolute; left: 20px; top: 0; width: 220px; height: 300px; transform-style: preserve-3d; z-index: 2; }
+.sfStage.go .sfPaper { animation: sfIn 1s 1.9s ease-in forwards; }
+@keyframes sfIn { from { transform: translateY(0) scale(1); } to { transform: translateY(125px) scale(.84); } }
+.sfp { position: absolute; left: 0; width: 220px; height: 100px; background: var(--card) var(--grain); border: 2.5px solid var(--ink); backface-visibility: visible; transform-style: preserve-3d; }
+.sfp i { position: absolute; inset: 14px 26px; background: repeating-linear-gradient(var(--skym) 0 3px, transparent 3px 14px); opacity: .7; border-radius: 4px; }
+.sfTop { top: 0; transform-origin: 50% 100%; border-radius: 14px 14px 0 0; z-index: 2; }
+.sfMid { top: 100px; z-index: 1; }
+.sfBot { top: 200px; transform-origin: 50% 0; border-radius: 0 0 14px 14px; z-index: 3; }
+.sfStage.go .sfTop { animation: sfFoldDown .8s .2s ease-in-out forwards; }
+.sfStage.go .sfBot { animation: sfFoldUp .8s 1s ease-in-out forwards; }
+@keyframes sfFoldDown { from { transform: rotateX(0); } to { transform: rotateX(-180deg); } }
+@keyframes sfFoldUp { from { transform: rotateX(0); } to { transform: rotateX(180deg); } }
+.sfEnv { position: absolute; left: 0; bottom: 0; width: 260px; height: 170px; }
+.sfBack, .sfFront, .sfFlap { position: absolute; inset: 0; }
+.sfBack { background: var(--skym); border: 2.5px solid var(--ink); border-radius: 12px; z-index: 1; }
+.sfFront { z-index: 3; background: var(--lavs); border-radius: 12px; clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); border-bottom: 2.5px solid var(--ink); filter: drop-shadow(0 0 0 var(--ink)); }
+.sfFront::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom right, transparent 49.2%, var(--ink) 49.2% 50.2%, transparent 50.2%) 0 0 / 50% 58% no-repeat, linear-gradient(to bottom left, transparent 49.2%, var(--ink) 49.2% 50.2%, transparent 50.2%) 100% 0 / 50% 58% no-repeat; }
+.sfFlap { z-index: 1; background: var(--sky); clip-path: polygon(0 0, 100% 0, 50% 62%); transform-origin: 50% 0; transform: rotateX(180deg); filter: drop-shadow(0 2px 0 var(--ink)); }
+.sfStage.go .sfFlap { animation: sfFlap .6s 2.8s ease-in-out forwards; }
+@keyframes sfFlap { 0% { transform: rotateX(180deg); z-index: 1; } 49% { z-index: 1; } 50% { z-index: 4; } 100% { transform: rotateX(0); z-index: 4; } }
+.sfSeal { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; fill: #ef5b7b; stroke: var(--ink); stroke-width: 1.4; z-index: 5; opacity: 0; transform: scale(.3); }
+.sfStage.go .sfSeal { animation: sfSeal .35s 3.35s ease-out forwards; }
+@keyframes sfSeal { to { opacity: 1; transform: scale(1); } }
+
+/* 받은 편지 */
+.ltrView { align-content: center; gap: 14px; overflow: auto; padding: 18px 0 90px; }
+.ltrStage { position: relative; width: min(340px, 90vw); min-height: 460px; display: grid; place-items: start center; }
+.ltrEnv { left: 50%; margin-left: -130px; bottom: auto; top: 250px; transform-origin: 50% 0; perspective: 800px; }
+.ltrView.open .ltrEnv { animation: ltrEnvOut .7s 1.2s ease-in forwards; }
+.ltrView.open .ltrEnv .sfFlap { animation: ltrFlap .6s .1s ease-in-out forwards; }
+@keyframes ltrFlap { from { transform: rotateX(0); z-index: 4; } 49% { z-index: 4; } 50% { z-index: 1; } to { transform: rotateX(180deg); z-index: 1; } }
+.ltrEnv .sfFlap { transform: rotateX(0); z-index: 4; }
+@keyframes ltrEnvOut { to { opacity: 0; transform: translateY(60px); } }
+.ltrCard { position: relative; z-index: 2; width: 100%; background: var(--card) var(--grain); border: 2.5px solid var(--ink); border-radius: var(--sk); padding: 18px 18px 20px; text-align: center; transform: translateY(210px) scale(.55); opacity: 0; transform-origin: 50% 100%; }
+.ltrView.open .ltrCard { animation: ltrUp 1s .7s cubic-bezier(.2, .8, .3, 1) forwards; }
+@keyframes ltrUp { 0% { opacity: 1; transform: translateY(210px) scale(.55); } 100% { opacity: 1; transform: none; } }
+.ltrCard .lcTitle { font: 400 15px/1.2 var(--hd); letter-spacing: .14em; color: var(--skyd); }
+.ltrCard .lcPhoto { width: 140px; height: 140px; margin: 8px auto; border: 2.5px solid var(--ink); border-radius: var(--sk); background: var(--sky); display: grid; place-items: center; overflow: hidden; }
+.ltrCard .lcPhoto img { width: 92%; height: 92%; object-fit: contain; }
+.ltrCard .lcPhoto img.gal { width: 100%; height: 100%; object-fit: cover; }
+.ltrCard .lcTo { font: 400 24px/1.3 var(--hd); margin: 4px 0 2px; }
+.ltrCard .lcLine { font: 400 17px/1.4 var(--hd); color: var(--skyd); margin-bottom: 10px; }
+.ltrCard .lcRow { text-align: left; border-top: 2px dashed var(--line); padding: 8px 4px; font-size: 15px; }
+.ltrCard .lcRow b { display: block; font: 400 14px/1.2 var(--hd); color: var(--skyd); margin-bottom: 2px; }
+.ltrCard .lcFrom { margin-top: 8px; text-align: right; font: 400 18px/1.3 var(--hd); }
+.ltrActs { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .4s 2.2s; background: linear-gradient(transparent, var(--bg) 40%); }
+.ltrView.open .ltrActs { opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .sfStage.go, .sfStage.go * , .ltrView.open .ltrEnv, .ltrView.open .ltrEnv .sfFlap { animation-duration: .01s !important; animation-delay: 0s !important; } .ltrView.open .ltrCard { animation-duration: .01s !important; animation-delay: 0s !important; } }

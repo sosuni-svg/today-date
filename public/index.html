@@ -23,7 +23,7 @@
 </head>
 <body>
 
-<header class="top"><div class="topin"><svg class="bfly" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-1.5-4-5.5-7.5-9.5-6.5S3 10 5.5 13c1.5 1.8 4.5 2.6 7 3-3 .6-6.5 2.4-6 6 .5 3.3 4.3 4 6.5 2 1.7-1.6 2.6-4.2 3-6.2.4 2 1.3 4.6 3 6.2 2.2 2 6 1.3 6.5-2 .5-3.6-3-5.4-6-6 2.5-.4 5.5-1.2 7-3 2.5-3 .5-7.5-3.5-8.5S17.5 7 16 11z"/><path d="M16 11v12"/></svg><h1>오늘 뭐하지?<span class="pair" id="pair">둘이 쓰는 결정 도우미</span></h1></div></header>
+<header class="top"><div class="topin"><svg class="bfly" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-1.5-4-5.5-7.5-9.5-6.5S3 10 5.5 13c1.5 1.8 4.5 2.6 7 3-3 .6-6.5 2.4-6 6 .5 3.3 4.3 4 6.5 2 1.7-1.6 2.6-4.2 3-6.2.4 2 1.3 4.6 3 6.2 2.2 2 6 1.3 6.5-2 .5-3.6-3-5.4-6-6 2.5-.4 5.5-1.2 7-3 2.5-3 .5-7.5-3.5-8.5S17.5 7 16 11z"/><path d="M16 11v12"/></svg><h1>오늘 뭐하지?<span class="pair" id="pair">둘이 쓰는 결정 도우미</span></h1><button class="mailBtn" id="bMail" aria-label="받은 편지" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7.5 8.2 6 8.2-6"/></svg><i class="mailDot"></i></button></div></header>
 <div class="banner" id="banner" role="status" hidden></div>
 
 <section class="wrap" id="v-load">
@@ -219,11 +219,30 @@
   <div id="cList"></div>
   <div class="acts"><button class="ghost sm" data-act="cClear" id="bCClear" hidden>전부 지우기</button></div>
 </section>
+<section class="wrap tabv" id="t-invite" hidden>
+  <div class="hrow"><h2 class="h">데이트 신청서</h2></div>
+  <div class="ivTop">
+    <div class="ivPhotoBox">
+      <div class="ivSlides" id="ivSlides" aria-label="사진 고르기"></div>
+      <div class="ivDots" id="ivDots"></div>
+    </div>
+    <div class="ivTo">
+      <div class="ivToRow"><input id="ivTo" maxlength="12" aria-label="받는 사람"><span>에게</span></div>
+      <p>정중한 데이트를 신청합니다 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.6-9.4C.9 7.5 3 4 6.6 4c2 0 3.6 1.1 5.4 3.2C13.8 5.1 15.4 4 17.4 4 21 4 23.1 7.5 21.6 11.1 19.5 15.9 12 20.5 12 20.5z"/></svg></p>
+    </div>
+  </div>
+  <label class="ivRow"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>데이트 날짜</span><input type="date" id="ivDate"></label>
+  <label class="ivRow"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>만남 장소 및 시간</span><input id="ivPlace" maxlength="40" placeholder="예) 성수역 2번 출구, 저녁 7시"></label>
+  <div class="ivMsg"><span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/></svg>기대의 한마디</span><textarea id="ivMsg" maxlength="50" rows="3" placeholder="예) 같이 꼭 가보고 싶어"></textarea><em id="ivCnt">0 / 50</em></div>
+  <div class="acts"><button class="big wide" id="bIvSend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.6-9.4C.9 7.5 3 4 6.6 4c2 0 3.6 1.1 5.4 3.2C13.8 5.1 15.4 4 17.4 4 21 4 23.1 7.5 21.6 11.1 19.5 15.9 12 20.5 12 20.5z"/></svg> 데이트 신청하기</button></div>
+  <input type="file" id="ivFile" accept="image/*" hidden>
+</section>
 <section class="wrap tabv" id="t-content" hidden>
   <div class="hrow"><h2 class="h">콘텐츠</h2></div>
   <div class="menu">
     <button class="mbtn" data-go="trip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></svg><span>여행 계획 세우기</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="mbtn" data-go="croul"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="8"/><circle cx="12" cy="13.5" r="1.5"/><path d="M12 5.5v16M4 13.5h16M6.3 7.8l11.4 11.4M17.7 7.8 6.3 19.2M10 2.4h4L12 5.6z"/></svg><span>커스텀 룰렛</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="mbtn" data-go="invite"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7.5 8.2 6 8.2-6"/></svg><span>데이트 신청서 쓰기</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
 </section>
 <section class="wrap tabv" id="t-trip" hidden>
@@ -337,6 +356,20 @@
 
 <div class="modal" id="modal" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mT"><h2 class="h" id="mT"></h2><div id="mBody"></div><button class="big wide" id="bModalClose">확인</button></div></div>
 
+
+<div class="sendFx" id="sendFx" hidden aria-hidden="true">
+  <div class="sfStage">
+    <div class="sfPaper"><div class="sfp sfTop"><i></i></div><div class="sfp sfMid"><i></i></div><div class="sfp sfBot"><i></i></div></div>
+    <div class="sfEnv"><div class="sfBack"></div><div class="sfFlap"></div><div class="sfFront"></div><svg class="sfSeal" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.6-9.4C.9 7.5 3 4 6.6 4c2 0 3.6 1.1 5.4 3.2C13.8 5.1 15.4 4 17.4 4 21 4 23.1 7.5 21.6 11.1 19.5 15.9 12 20.5 12 20.5z"/></svg></div>
+  </div>
+</div>
+<div class="ltrView" id="ltrView" hidden>
+  <div class="ltrStage">
+    <div class="sfEnv ltrEnv"><div class="sfBack"></div><div class="sfFlap"></div><div class="sfFront"></div></div>
+    <div class="ltrCard" id="ltrCard"></div>
+  </div>
+  <div class="ltrActs"><button class="ghost" id="bLtrSave">갤러리에 저장</button><button class="big" id="bLtrClose">닫기</button></div>
+</div>
 <div class="modal" id="a2hs" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="a2T">
     <button class="globeBtn" data-act="a2lang" aria-label="언어와 나라 설정" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9s1.3-6.3 3.9-9z"/></svg></button>

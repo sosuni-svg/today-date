@@ -64,7 +64,7 @@ const slotLabel = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].label}`;
 const slotShort = p => tr(`${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`);
 
 /* ---------- 상태 ---------- */
-const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], costs: [], wx: null, subs: [], planInit: false };
+const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], letters: [], costs: [], wx: null, subs: [], planInit: false };
 function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, pl: {}, editPl: false, resv: [], prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
 const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
@@ -99,7 +99,7 @@ function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' || t === 'invite' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -198,12 +198,13 @@ function subscribe() {
   S.subs.push(st.watchList(CP() + '/trips', l => { S.trips = l; renderTrips(); }, err, 20));
   S.subs.push(st.watchList(CP() + '/briefs', l => { S.briefs = l; renderHistory(); renderLedger(); }, err, 60));
   S.subs.push(st.watchList(CP() + '/wish', l => { S.wish = l; renderWish(); }, err, 150));
+  S.subs.push(st.watchList(CP() + '/letters', l => { S.letters = l; renderMail(); }, err, 20));
   S.subs.push(st.watchList(CP() + '/costs', l => { S.costs = l; renderCosts(); renderLedger(); }, err, 500));
 }
 function enterApp() { lsSet('tdd_code', S.code); showStage('app'); S.pushChecked = false; subscribe(); renderAll(); setTab(ui.tab || 'home'); }
 function leaveLocal(msg) {
   unsubAll(); lsSet('tdd_code', null);
-  S.code = null; S.couple = null; S.plan = null; S.trips = []; S.briefs = []; S.wish = []; S.costs = [];
+  S.code = null; S.couple = null; S.plan = null; S.trips = []; S.briefs = []; S.wish = []; S.letters = []; S.costs = [];
   renderHeader(); showStage('start'); startMsg(msg);
 }
 function inviteText() { return `오늘 뭐하지? 우리 둘만의 공간에 들어와요!\n${location.origin + location.pathname}\n초대코드: ${S.code}`; }
@@ -1218,6 +1219,7 @@ function tripText(tr) {
 
 /* ---------- 우리 ---------- */
 function renderHeader() {
+  renderMail();
   const ids = members();
   $('#pair').textContent = !S.code ? '둘이 쓰는 결정 도우미' : ids.length >= 2 ? `${nickOf(ids[0])} ♥ ${nickOf(ids[1])}` : `${nickOf(S.uid)} · 상대를 기다리는 중`;
 }
@@ -1534,6 +1536,7 @@ function setWishTab(k) {
   $('#wishP-act').hidden = k !== 'act'; $('#wishP-food').hidden = k !== 'food';
 }
 function goFromHome(go) {
+  if (go === 'invite') { setTab('invite'); initInvite(); return; }
   if (go === 'croul') { setTab('croul'); renderCroul(); return; }
   if (go === 'wish') { setTab('wish'); setWishTab('act'); return; }
   if (go === 'plan') { ui.showSetup = true; setTab('date'); renderPlanView(); return; }
@@ -1546,7 +1549,7 @@ const byId = {
   bCreate: createSpace, bJoin: b => joinSpace(b, null),
   bDecide: b => decide(b, false), bDecideAI: b => decide(b, true), bDecideWish: b => decide(b, false, true),
   bWx: () => { ui.setup.wx = !ui.setup.wx; renderSetup(); }, bOccOff: () => { ui.setup.occasion = null; renderSetup(); },
-  bCAdd: addCItem, bCSpin: spinC, bWishActAdd: () => addWish('act'), bWishFoodAdd: () => addWish('food'), bWishActAdd2: () => addWish('act', '2'), bWishFoodAdd2: () => addWish('food', '2'),
+  bIvSend: sendInvite, bMail: openLetter, bLtrClose: closeLetter, bLtrSave: saveLetter, bCAdd: addCItem, bCSpin: spinC, bWishActAdd: () => addWish('act'), bWishFoodAdd: () => addWish('food'), bWishActAdd2: () => addWish('act', '2'), bWishFoodAdd2: () => addWish('food', '2'),
   bWishFood: () => { ui.food.wishOnly = !ui.food.wishOnly; ui.foodPick = null; refreshWheel(false); renderFoodResult(); renderExcl(); },
   bRecSave: saveRec, bRecCancel: () => { $('#recForm').hidden = true; ui.rec = freshRec(); },
   bPcAdd: () => addCost('cost'), bLedAdd: () => addCost('led'),
@@ -1778,3 +1781,127 @@ async function start() {
   else showStage('start');
 }
 start().catch(e => { console.error(e); $('#loadMsg').textContent = '문제가 생겼어요. 페이지를 새로고침해 주세요.'; });
+
+/* ---------- 데이트 신청서 ---------- */
+const IV_IMGS = ['cat-spark', 'dog-spark', 'cat-heart', 'dog-heart', 'dog-side', 'cat-side'];
+const ivUi = { idx: 0, gal: null, ready: false };
+const GAL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.500 3.500 3 3-2.500L20 16.500"/></svg>';
+function ivRenderSlides() {
+  const box = $('#ivSlides');
+  box.innerHTML = IV_IMGS.map(k => `<div class="ivSlide"><img src="img/letter-${k}.webp" alt=""></div>`).join('')
+    + `<div class="ivSlide gal" id="ivGalSlide">${ivUi.gal ? `<img src="${ivUi.gal}" alt=""><span class="chg">바꾸기</span>` : `<div>${GAL_SVG}갤러리에서 선택</div>`}</div>`;
+  $('#ivDots').innerHTML = [...IV_IMGS, 'g'].map((_, i) => `<i class="${i === ivUi.idx ? 'on' : ''}"></i>`).join('');
+}
+function ivSyncDots() { $$('#ivDots i').forEach((d, i) => d.classList.toggle('on', i === ivUi.idx)); }
+function ivFromScroll() { const b = $('#ivSlides'); const i = Math.round(b.scrollLeft / Math.max(1, b.clientWidth)); if (i !== ivUi.idx) { ivUi.idx = i; ivSyncDots(); } }
+function ivShrink(file, max = 720, q = 0.78) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', q));
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('img')); };
+    im.src = url;
+  });
+}
+function initInvite() {
+  if (!ivUi.ready) {
+    ivUi.ready = true;
+    $('#ivSlides').addEventListener('scroll', () => { clearTimeout(ivUi.t); ivUi.t = setTimeout(ivFromScroll, 60); }, { passive: true });
+    $('#ivSlides').addEventListener('click', e => { if (e.target.closest('#ivGalSlide')) $('#ivFile').click(); });
+    $('#ivFile').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { ivUi.gal = await ivShrink(f); ivRenderSlides(); const b = $('#ivSlides'); b.scrollTo({ left: b.clientWidth * IV_IMGS.length, behavior: 'auto' }); ivUi.idx = IV_IMGS.length; ivSyncDots(); }
+      catch (err) { toast('사진을 불러오지 못했어요'); }
+    });
+    $('#ivMsg').addEventListener('input', () => { $('#ivCnt').textContent = `${$('#ivMsg').value.length} / 50`; });
+  }
+  ivUi.idx = 0; ivRenderSlides(); $('#ivSlides').scrollLeft = 0;
+  const p = partnerId(); if (!$('#ivTo').value) $('#ivTo').value = p ? nickOf(p) : '';
+  if (!$('#ivDate').value) { const d = new Date(Date.now() + 864e5 * 3); $('#ivDate').value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+}
+function playFold() {
+  return new Promise(done => {
+    const fx = $('#sendFx'), st = fx.querySelector('.sfStage');
+    st.classList.remove('go'); fx.hidden = false; void st.offsetWidth; st.classList.add('go');
+    setTimeout(() => { fx.hidden = true; st.classList.remove('go'); done(); }, reduceMotion() ? 500 : 3950);
+  });
+}
+async function sendInvite() {
+  const p = partnerId();
+  if (!p) { toast('상대가 입장하면 보낼 수 있어요'); return; }
+  const to = $('#ivTo').value.trim(), date = $('#ivDate').value, place = $('#ivPlace').value.trim(), msg = $('#ivMsg').value.trim();
+  if (!to) { toast('받는 사람 이름을 적어 주세요'); $('#ivTo').focus(); return; }
+  if (!date) { toast('데이트 날짜를 골라 주세요'); return; }
+  if (!place) { toast('만남 장소와 시간을 적어 주세요'); $('#ivPlace').focus(); return; }
+  const photo = ivUi.idx >= IV_IMGS.length ? ivUi.gal : IV_IMGS[ivUi.idx];
+  if (!photo) { toast('갤러리에서 사진을 골라 주세요'); return; }
+  const id = nid(), d = { from: S.uid, fromNick: nickOf(S.uid), to, date, place, msg, photo, createdAt: Date.now() };
+  const btn = $('#bIvSend'); btn.disabled = true;
+  const [ok] = await Promise.all([w(() => S.st.set(CP() + '/letters/' + id, d)), playFold()]);
+  btn.disabled = false;
+  if (!ok) return;
+  $('#ivPlace').value = ''; $('#ivMsg').value = ''; $('#ivCnt').textContent = '0 / 50';
+  toast('데이트 신청서를 보냈어요');
+  setTab('content');
+}
+const unreadLetters = () => (S.letters || []).filter(l => resolve(l.from) !== resolve(S.uid)).sort((a, b) => a.createdAt - b.createdAt);
+function renderMail() {
+  const b = $('#bMail'); if (!b) return;
+  const n = S.code ? unreadLetters().length : 0;
+  b.hidden = !n; b.classList.toggle('shake', !!n);
+}
+const ivDateText = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return s || ''; const d = new Date(+m[1], +m[2] - 1, +m[3]); return `${+m[2]}월 ${+m[3]}일 ${'일월화수목금토'[d.getDay()]}요일`; };
+const ivPhotoSrc = l => (l.photo && l.photo.startsWith('data:') ? l.photo : `img/letter-${l.photo}.webp`);
+function letterHtml(l) {
+  const gal = l.photo && l.photo.startsWith('data:');
+  return `<div class="lcTitle">DATE INVITATION</div>
+  <div class="lcPhoto"><img class="${gal ? 'gal' : ''}" src="${ivPhotoSrc(l)}" alt=""></div>
+  <div class="lcTo">${esc(l.to)}에게</div>
+  <div class="lcLine">정중한 데이트를 신청합니다</div>
+  <div class="lcRow"><b>데이트 날짜</b>${esc(ivDateText(l.date))}</div>
+  <div class="lcRow"><b>만남 장소 및 시간</b>${esc(l.place)}</div>
+  ${l.msg ? `<div class="lcRow"><b>기대의 한마디</b>${esc(l.msg)}</div>` : ''}
+  <div class="lcFrom">- ${esc(l.fromNick || '')} 드림</div>`;
+}
+function openLetter() {
+  const l = unreadLetters()[0]; if (!l) return;
+  ui.ltr = l;
+  $('#ltrCard').innerHTML = letterHtml(l);
+  const v = $('#ltrView'); v.classList.remove('open'); v.hidden = false; void v.offsetWidth; v.classList.add('open');
+  S.letters = S.letters.filter(x => x.id !== l.id); renderMail();
+  w(() => S.st.del(CP() + '/letters/' + l.id));
+}
+function closeLetter() { $('#ltrView').hidden = true; $('#ltrView').classList.remove('open'); ui.ltr = null; if (unreadLetters().length) toast('읽을 편지가 더 있어요'); }
+function wrapText(c, text, x, y, maxW, lh) {
+  let line = '';
+  for (const ch of String(text)) { const t = line + ch; if (c.measureText(t).width > maxW && line) { c.fillText(line, x, y); y += lh; line = ch; } else line = t; }
+  c.fillText(line, x, y); return y + lh;
+}
+async function saveLetter() {
+  const l = ui.ltr; if (!l) return;
+  const W = 1080, H = 1560, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), F = "'Stylish','IBM Plex Sans KR',sans-serif";
+  c.fillStyle = '#f4f1fb'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 6;
+  c.beginPath(); c.roundRect(70, 70, W - 140, H - 140, 40); c.fill(); c.stroke();
+  c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.textAlign = 'center'; c.fillText('D A T E   I N V I T A T I O N', W / 2, 170);
+  const img = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = ivPhotoSrc(l); });
+  const S2 = 460, ix = (W - S2) / 2, iy = 210;
+  c.fillStyle = '#ebe6f8'; c.beginPath(); c.roundRect(ix, iy, S2, S2, 36); c.fill(); c.stroke();
+  if (img) { c.save(); c.beginPath(); c.roundRect(ix, iy, S2, S2, 36); c.clip(); const gal = l.photo.startsWith('data:'); const k = gal ? Math.max(S2 / img.width, S2 / img.height) : Math.min(S2 / img.width, S2 / img.height) * 0.92; c.drawImage(img, ix + (S2 - img.width * k) / 2, iy + (S2 - img.height * k) / 2, img.width * k, img.height * k); c.restore(); }
+  c.fillStyle = '#1f1c24'; c.font = `400 64px ${F}`; c.fillText(`${l.to}에게`, W / 2, 780);
+  c.fillStyle = '#6a6380'; c.font = `400 42px ${F}`; c.fillText('정중한 데이트를 신청합니다', W / 2, 850);
+  c.textAlign = 'left'; let y = 940;
+  const row = (t, v) => { c.strokeStyle = '#ddd7e8'; c.lineWidth = 3; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(130, y - 44); c.lineTo(W - 130, y - 44); c.stroke(); c.setLineDash([]); c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.fillText(t, 130, y); y += 54; c.fillStyle = '#1f1c24'; c.font = `600 40px 'IBM Plex Sans KR',sans-serif`; y = wrapText(c, v, 130, y, W - 260, 54) + 34; };
+  row('데이트 날짜', ivDateText(l.date)); row('만남 장소 및 시간', l.place); if (l.msg) row('기대의 한마디', l.msg);
+  c.textAlign = 'right'; c.fillStyle = '#1f1c24'; c.font = `400 46px ${F}`; c.fillText(`- ${l.fromNick || ''} 드림`, W - 130, Math.min(H - 130, y + 20));
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) { toast('저장하지 못했어요'); return; }
+  const file = new File([blob], 'date-invitation.png', { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'date-invitation.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('이미지로 저장했어요');
+}
