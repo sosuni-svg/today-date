@@ -615,7 +615,7 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .sfFlap { z-index: 1; background: var(--sky); clip-path: polygon(0 0, 100% 0, 50% 62%); transform-origin: 50% 0; transform: rotateX(180deg); filter: drop-shadow(0 2px 0 var(--ink)); }
 .sfStage.go .sfFlap { animation: sfFlap .6s 2.8s ease-in-out forwards; }
 @keyframes sfFlap { 0% { transform: rotateX(180deg); z-index: 1; } 49% { z-index: 1; } 50% { z-index: 4; } 100% { transform: rotateX(0); z-index: 4; } }
-.sfSeal { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; fill: #ef5b7b; stroke: var(--ink); stroke-width: 1.4; z-index: 5; opacity: 0; transform: scale(.3); }
+.sfSeal { position: absolute; left: 50%; top: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; fill: #111; stroke: #fff; stroke-width: 1.2; paint-order: stroke; z-index: 5; opacity: 0; transform: scale(.3); }
 .sfStage.go .sfSeal { animation: sfSeal .35s 3.35s ease-out forwards; }
 @keyframes sfSeal { to { opacity: 1; transform: scale(1); } }
 
