@@ -2,7 +2,7 @@
 import { connect } from './store.js';
 import { NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
-import { initI18n, setLang, setCountry, getLang, getCountry, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
+import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
 import { CFOOD } from './foods.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
@@ -69,7 +69,7 @@ const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
   food: { meal: defMeal(), kind: 'any', taste: 'any', wallet: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
   wish: { place: 'out' }, bv: 'brief', cost: { payer: 'me', split: 'half' }, led: { payer: 'me', split: 'half' }, rec: { stars: 0, photos: [], editId: null }, open: {},
-  trip: { where: 'AI 추천', days: '1박 2일', budget: '30~70만원', theme: ['힐링'] },
+  trip: { where: 'AI 추천', go: '상관없음', days: '1박 2일', budget: '30~70만원', theme: ['힐링'] },
   survey: {}, fix: { sel: [], why: [] }, tfix: { sel: [], why: [] }, tripId: null, claimFor: null
 };
 let spinning = false, wheelDeg = 0, aiCtl = null, toastT = null, installEvt = null;
@@ -557,12 +557,38 @@ function rowHtml(pl, p, mode) {
   }
   return `<li class="k-act"><span class="sl">${cellShort(S0.short)}</span><div><span class="pb ${it.place === 'home' ? 'home' : it.place === 'hotel' ? 'hotel' : ''}">${PLACES[it.place] || ''}</span><b class="tt">${esc(it.t)}</b>${it.d ? `<p>${esc(it.d)}</p>` : ''}${it.c ? `<span class="cost">${esc(it.c)}</span>` : ''}${it.wish ? '<span class="cost">위시</span>' : ''}${it.resv ? '<span class="cost">예약</span>' : ''}${mode !== 'view' && it.place === 'out' ? mapLinks(it.t.split(' + ')[0]) : ''}${mode === 'edit' && !it.resv ? `<button class="rr" data-act="rerollP" data-p="${p}">이것만 다시 뽑기</button>` : ''}</div></li>`;
 }
+
+/* ---------- 활동 예상 비용(글자 금액을 숫자로 읽어 더함) ---------- */
+function costKRW(c) {
+  const s = String(c || '');
+  if (!s || /무료$|추가 비용 없음|포함/.test(s) && !/만원/.test(s)) return 0;
+  const m = /(\d+(?:\.\d+)?)(?:~(\d+(?:\.\d+)?))?만원/.exec(s);
+  if (!m) return 0;
+  const lo = parseFloat(m[1]), hi = m[2] ? parseFloat(m[2]) : lo;
+  const v = (lo + hi) / 2 * 10000;
+  return /^무료~/.test(s) ? v / 2 : v;
+}
+const BASE_ACT = { rich: 120000, poor: 15000, none: 60000 };   // 활동 1칸(2인) 기준선: 넉넉해요/아껴야 해요/미정 (활동 데이터 평균보다 조금 넉넉하게)
+function dayCost(pl, d) {
+  let t = 0;
+  pl.slots.forEach(p => { if (P(p).d === +d) { const it = pl.items['s' + p]; if (it && it.type === 'act') t += costKRW(it.c); } });
+  return t;
+}
+function planBudgetHtml(pl) {
+  const days = [...new Set(pl.slots.map(p => P(p).d))];
+  const total = days.reduce((n, d) => n + dayCost(pl, d), 0);
+  if (!total) return '';
+  const base = pl.slots.reduce((n, p) => { const it = pl.items['s' + p]; return n + (it && it.type === 'act' ? (BASE_ACT[((pl.prefs || [])[P(p).d] || {}).budget] || BASE_ACT.none) : 0); }, 0);
+  const pct = Math.min(100, total / base * 100), over = total > base;
+  return `<div class="bbar${over ? ' over' : ''}"><div class="bh"><b>활동 예상 비용</b><span>${esc(money(total))}</span></div><div class="bt" role="img" aria-label="기준선 대비 ${Math.round(total / base * 100)}%"><i style="width:${pct.toFixed(1)}%"></i></div><p class="bs">기준 ${esc(money(base))} ${over ? '넘음' : '이내'} · 식사비는 빠져 있어요</p></div>`;
+}
 function planDaysHtml(pl, mode) {
   const byDay = {}; pl.slots.forEach(p => { (byDay[P(p).d] = byDay[P(p).d] || []).push(p); });
   return Object.entries(byDay).map(([d, ps]) => {
     const pr = (pl.prefs || [])[d] || {};
     const dt = pl.startDate ? shortD(addDays(pl.startDate, +d)) : '', wl = (pl.wx || {})[d];
-    return `<h3 class="dayT">${+d + 1}일차${dt ? `<span class="dd">${dt}</span>` : ''}${pr.mood ? `<span class="tag">${MOODS[pr.mood]}</span>` : ''}${pr.budget ? `<span class="tag">${BUDGETS[pr.budget]}</span>` : ''}</h3>${wl && mode !== 'view' ? `<p class="wxl ${wl.startsWith('실내') ? 'bad' : ''}">${esc(wl)}</p>` : ''}<ol class="tl">${ps.map(p => rowHtml(pl, p, mode)).join('')}</ol>`;
+    const dc = dayCost(pl, d);
+    return `<h3 class="dayT">${+d + 1}일차${dt ? `<span class="chp">${dt}</span>` : ''}${wl && mode !== 'view' ? `<span class="chp wx ${wl.startsWith('실내') ? 'bad' : ''}">${esc(wl)}</span>` : ''}${dc ? `<span class="chp">${esc(money(dc))}</span>` : ''}${pr.mood ? `<span class="tag">${MOODS[pr.mood]}</span>` : ''}${pr.budget ? `<span class="tag">${BUDGETS[pr.budget]}</span>` : ''}</h3><ol class="tl">${ps.map(p => rowHtml(pl, p, mode)).join('')}</ol>`;
   }).join('');
 }
 function renderPlanView() {
@@ -696,6 +722,7 @@ function renderBrief() {
     ${lastDay < ymd() ? '<p class="warn">지난 계획이에요. 기록장에 남기고 새로 시작해 보세요.</p>' : ''}
     ${missing ? `<p class="warn">아직 안 정한 식사가 ${missing}끼 있어요. 아래에서 룰렛을 돌려요.</p>` : ''}
     ${planDaysHtml(pl, 'brief')}
+    ${planBudgetHtml(pl)}
     ${pl.note ? `<div class="note"><b>AI 메모</b>${esc(pl.note)}${pl.prev ? ' <button class="stop" data-act="undoFix">되돌리기</button>' : ''}</div>` : ''}
     <div class="acts"><button class="big" data-act="openFix">마음에 안 들어요</button><button class="ghost" data-act="openRec">기록장에 남기기</button><button class="ghost" data-act="copyBrief">텍스트 복사</button><button class="ghost" data-act="resetPlan">새로 시작</button></div>`;
   renderFixSlots();
@@ -1039,7 +1066,7 @@ function openTheme() { $('#themeQ').value = ''; renderThemeGrid(); renderThemeSu
 function closeTheme() { if ($('#themeModal').hidden) return; $('#themeModal').hidden = true; document.body.classList.remove('noscroll'); renderThemeSummary(); $('#bTheme').focus(); }
 function renderStaticChips() {
   const g = (id, key, multi) => { $('#' + id).innerHTML = TRIPC[key].map(o => `<button data-set="trip.${key}" data-v="${esc(o)}"${multi ? ` data-multi="${multi}"` : ''}>${esc(o)}</button>`).join(''); };
-  g('tw', 'where'); renderThemeSummary();
+  g('tw', 'where'); g('tgo', 'go'); renderThemeSummary();
   [['tdSel', 'days'], ['tbSel', 'budget']].forEach(([id, key]) => {
     const el = $('#' + id);
     el.innerHTML = TRIPC[key].map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('');
@@ -1049,8 +1076,8 @@ function renderStaticChips() {
   $('#fixWhy').innerHTML = FIXWHY.map(o => `<button data-set="fix.why" data-multi="0" data-v="${esc(o)}">${esc(o)}</button>`).join('');
   $('#tripFixWhy').innerHTML = TFIXWHY.map(o => `<button data-set="tfix.why" data-multi="0" data-v="${esc(o)}">${esc(o)}</button>`).join('');
 }
-function tripCond() { return { where: ui.trip.where, days: ui.trip.days, budget: ui.trip.budget, theme: [...(ui.trip.theme || [])], dest: $('#tDest').value.trim().slice(0, 40), when: $('#tWhen').value, from: $('#tFrom').value.trim().slice(0, 20) || '서울', extra: $('#tExtra').value.trim().slice(0, 300) }; }
-function condText(c) { return `- 지역: ${c.where}${c.dest ? ` / 가고 싶은 곳: ${c.dest}` : ''}\n- 기간: ${c.days} (총 ${DAYN[c.days] || 2}일)\n- 2인 총예산: ${c.budget}\n- 테마: ${c.theme.join(', ') || '자유'}\n- 시기: ${c.when}\n- 출발지: ${c.from}\n- 추가 요청: ${c.extra || '없음'}`; }
+function tripCond() { return { where: ui.trip.where, go: ui.trip.go || '상관없음', days: ui.trip.days, budget: ui.trip.budget, theme: [...(ui.trip.theme || [])], dest: $('#tDest').value.trim().slice(0, 40), when: $('#tWhen').value, from: $('#tFrom').value.trim().slice(0, 20) || '서울', extra: $('#tExtra').value.trim().slice(0, 300) }; }
+function condText(c) { return `- 지역: ${c.where}${c.dest ? ` / 가고 싶은 곳: ${c.dest}` : ''}\n- 기간: ${c.days} (총 ${DAYN[c.days] || 2}일)\n- 2인 총예산: ${c.budget}\n- 테마: ${c.theme.join(', ') || '자유'}\n- 시기: ${c.when}\n- 이동 수단: ${c.go && c.go !== '상관없음' ? c.go : '상관없음 (AI가 알맞게 고르되, 자차가 없을 수 있으니 자차·렌터카는 넣지 말고 대중교통·비행기·기차로)'}\n- 출발지: ${c.from}\n- 추가 요청: ${c.extra || '없음'}`; }
 const PLAN_SHAPE = '{"title":"여행 제목","destination":"목적지","summary":"한 줄 요약","analysis":{"type":"두 사람 여행 궁합 한 줄 (예: 계획러 × 즉흥러)","good":["잘 맞는 점"],"adjust":["다른 점과 일정에서 어떻게 맞췄는지"]},"budget":[{"item":"교통","won":180000}],"days":[{"day":1,"title":"그날의 주제","items":[{"time":"오전","title":"일정","desc":"1~2문장","tip":"짧은 팁"}]}],"stay":{"area":"숙소 위치","why":"이유"},"tips":["준비 팁"]}';
 function normPlan(r) {
   const s = (v, max) => String(v ?? '').slice(0, max || 300), arr = v => (Array.isArray(v) ? v : []);

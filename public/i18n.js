@@ -53,6 +53,24 @@ function unitFix(s) {
     .replace(/(\d[\d,.]*)\s*만\s*원/g, (m, a) => f(a))
     .replace(/(\d[\d,]*)\s*원/g, (m, a) => '₩' + a);
 }
+// 나라별 통화 (대략적인 고정 환율, 1단위 = 원화 얼마)
+const CUR = { US: ['$', 1350], GB: ['£', 1780], AU: ['A$', 880], CA: ['C$', 980], JP: ['¥', 9], CN: ['CN¥', 190], TW: ['NT$', 43], HK: ['HK$', 173] };
+function niceNum(v) {
+  const r = v >= 2000 ? Math.round(v / 100) * 100 : v >= 200 ? Math.round(v / 10) * 10 : v >= 20 ? Math.round(v) : Math.round(v * 2) / 2;
+  return r.toLocaleString('en-US');
+}
+export function money(krw) {
+  const c = CUR[country];
+  if (!c) return lang === 'ko' ? '약 ' + (Math.round(krw / 1000) / 10) + '만원' : '₩' + (Math.round(krw / 1000) * 1000).toLocaleString('en-US');
+  return '≈' + c[0] + niceNum(krw / c[1]);
+}
+function convWon(s) {
+  const c = CUR[country];
+  if (!c || s.indexOf('₩') < 0) return s;
+  const val = (n, k) => parseFloat(String(n).replace(/,/g, '')) * (k ? 1000 : 1) / c[1];
+  return s.replace(/₩([\d,.]+)(k?)(?:\s*([–~-])\s*(?:₩)?([\d,.]+)(k?))?/g, (m, a, ak, sep, b, bk) =>
+    b ? '≈' + c[0] + niceNum(val(a, ak)) + '–' + niceNum(val(b, bk || ak)) : '≈' + c[0] + niceNum(val(a, ak)));
+}
 function fill(out, caps) {
   let i = 0;
   return out.replace(/\{(\d*)\}/g, (m, n) => { const v = caps[n ? Number(n) - 1 : i++]; return v == null ? '' : v; });
@@ -74,7 +92,7 @@ export function tr(text) {
   }
   if (r === undefined) r = unitFix(k);
   r = r.replace(/\(([일월화수목금토])\)/g, (m, w) => '(' + WEEK[lang][WD.indexOf(w)] + ')');
-  if (r === k) r = text; else r = unitFix(r);
+  if (r === k) r = text; else r = convWon(unitFix(r));
   if (cache.size > 4000) cache.clear();
   cache.set(k, r);
   return r;
@@ -141,7 +159,7 @@ async function load(l) {
 export async function setLang(l, save = true) {
   if (!LANGS[l]) l = 'ko';
   await load(l);
-  lang = l;
+  lang = l; cache.clear();
   if (!LANG_COUNTRIES[l].includes(country)) country = LANG_COUNTRIES[l][0];
   document.documentElement.lang = l;
   if (save) { try { localStorage.setItem('lang', l === 'ko' ? '' : l); localStorage.setItem('country', country); } catch (e) {} }
@@ -153,7 +171,9 @@ export async function setLang(l, save = true) {
 export function setCountry(c, save = true) {
   if (!COUNTRIES[c]) return;
   country = c;
+  cache.clear();
   if (save) { try { localStorage.setItem('country', c); } catch (e) {} }
+  walk(document.body);
   listeners.forEach(f => f());
 }
 // 처음 열 때: 저장된 언어·나라 복원
