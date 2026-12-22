@@ -1224,6 +1224,11 @@ function renderUs() {
   if (!S.code) return;
   $('#codeBig').textContent = S.code;
   const ids = members();
+  // 상대와 연결되면 초대코드 창은 작게 줄여 맨 아래로, 아직이면 맨 위에 크게
+  const inv = $('.invite'), sec = $('#t-us'), matched = ids.length >= 2;
+  inv.classList.toggle('mini', matched);
+  if (matched) { if (sec.lastElementChild !== inv) sec.appendChild(inv); }
+  else if (inv.previousElementSibling !== sec.querySelector('.hrow')) sec.querySelector('.hrow').after(inv);
   $('#memberList').innerHTML = ids.map(id => `<div class="mem"><span class="av">${esc(nickOf(id).slice(0, 1))}</span><b>${esc(nickOf(id))}${id === S.uid ? '<span class="me">나</span>' : ''}</b></div>`).join('') + (ids.length < 2 ? '<p class="wait">상대방을 기다리는 중이에요. 초대코드를 보내 주세요.</p>' : '');
   const me = myProfile();
   if (document.activeElement !== $('#myNick')) $('#myNick').value = me.nick || '';

@@ -512,3 +512,11 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .bbar .bt i { display: block; height: 100%; border-radius: 999px; background: var(--lavg); }
 .bbar.over .bt i { background: light-dark(#d9647f, #f08aa6); }
 .bbar .bs { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
+
+/* 상대와 연결된 뒤: 초대코드 창은 작게, 우리 탭 맨 아래 */
+.invite.mini { margin-top: 26px; padding: 12px 14px; border-width: 2px; }
+.invite.mini .lab { margin: 0 0 6px; font-size: 14px; }
+.invite.mini .code { font-size: 28px; padding: 6px 8px; letter-spacing: .12em; }
+.invite.mini .acts { margin-top: 8px; gap: 8px; }
+.invite.mini .acts .ghost { min-height: 36px; padding: 4px 12px; font-size: 15px; }
+.invite.mini .how { display: none; }
