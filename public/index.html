@@ -238,7 +238,7 @@
   <input type="file" id="ivFile" accept="image/*" hidden>
 </section>
 <section class="wrap tabv" id="t-pet" hidden>
-  <div class="hrow"><h2 class="h">짝꿍 쓰다듬기</h2></div>
+  <div class="hrow"><h2 class="h" id="petTitle">짝꿍 쓰다듬기</h2><div class="petFeat" id="petFeat" role="group" aria-label="기능 바꾸기"><button data-pet-feat="pet" aria-pressed="true">쓰다듬기</button><button data-pet-feat="cheek" aria-pressed="false">볼따구</button></div></div>
   <div class="chips" id="petMode" role="group" aria-label="쓰다듬을 대상"><button data-pet-mode="pair" aria-pressed="true">우리 아이들</button><button data-pet-mode="photo" aria-pressed="false">내 사진 틀</button></div>
   <div class="chips sub" id="petPairOpt"><button data-pet-who="dog" aria-pressed="true">강아지</button><button data-pet-who="cat" aria-pressed="false">고양이</button></div>
   <div class="chips sub" id="petPhotoOpt" hidden><button data-pet-frame="dog" aria-pressed="true">강아지 얼굴</button><button data-pet-frame="cat" aria-pressed="false">고양이 얼굴</button><button id="bPetPick" class="pickBtn">사진 고르기</button></div>
@@ -246,10 +246,11 @@
   <div class="petStage" id="petStage" aria-label="손가락으로 문질러 쓰다듬어요">
     <img id="petImg" alt="" draggable="false">
     <svg id="petSvg" viewBox="0 0 300 300" hidden aria-hidden="true"></svg>
+    <canvas id="petCv" width="640" height="640" hidden></canvas>
   </div>
   <p class="petHint" id="petHint">손가락으로 쓱쓱 문질러 보세요</p>
-  <p class="petCnt"><span>쓰다듬은 횟수</span> <b id="petN">0</b></p>
-  <p class="petCnt">이 폰에만 기록돼요</p>
+  <div id="petCntBox"><p class="petCnt"><span>쓰다듬은 횟수</span> <b id="petN">0</b></p>
+  <p class="petCnt">이 폰에만 기록돼요</p></div>
   <input type="file" id="petFile" accept="image/*" hidden>
 </section>
 <section class="wrap tabv" id="t-content" hidden>
