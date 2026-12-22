@@ -1,6 +1,6 @@
 /* 오늘 뭐하지? — 손그림 스타일: 아이보리 종이 + 검은 펜 선 + 연라벤더 */
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --bg: light-dark(#fefdfb, #19181d);       /* 종이 */
   --card: light-dark(#ffffff, #232129);
   --ink: light-dark(#1f1c24, #f1eff4);      /* 펜 선 */
@@ -14,14 +14,14 @@
   --skym: light-dark(#d7cfef, #5e5577);
   --skyd: light-dark(#4a4458, #b3a8d6);
   --line: light-dark(#e6e1dc, #3a3644);
-  --hd: 'Poor Story', 'IBM Plex Sans KR', system-ui, sans-serif;
+  --hd: 'Stylish', 'IBM Plex Sans KR', system-ui, sans-serif;
   --sk: 255px 16px 225px 16px / 16px 225px 16px 255px;   /* 손으로 그린 테두리 */
   --sk2: 18px 26px 16px 24px / 24px 16px 26px 18px;
   --sk3: 12px 16px 10px 18px / 16px 10px 18px 12px;
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 :root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.55 'IBM Plex Sans KR', system-ui, sans-serif; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
@@ -41,7 +41,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .kick { font-size: 14px; color: var(--mute); margin: 0 0 4px; font-weight: 600; }
 .small { font-size: 14px; color: var(--mute); margin: 8px 0; }
 .lead { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
-.msg { color: #b23a5c; font-weight: 600; min-height: 1.5em; }
+.msg { color: light-dark(#b23a5c, #f08aa6); font-weight: 600; min-height: 1.5em; }
 .aistat { font-size: 14px; color: var(--mute); margin: 10px 0 0; min-height: 1.4em; display: inline-block; }
 .guide { background: var(--lavs); color: var(--ink); font-weight: 600; border-radius: var(--sk2); padding: 10px 14px; margin: 0 0 12px; font-size: 15px; }
 .guide.sm { margin-top: 10px; }
@@ -54,7 +54,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .ghost { border: 2.5px solid var(--ink); background: var(--card); padding: 9px 16px; border-radius: var(--sk2); min-height: 46px; font: 400 19px/1.2 var(--hd); }
 .ghost:disabled { opacity: .4; }
 .ghost.sm { min-height: 38px; padding: 5px 12px; font-size: 16px; }
-.danger { color: #b23a5c; border-color: #b23a5c; margin-top: 26px; }
+.danger { color: light-dark(#b23a5c, #f08aa6); border-color: light-dark(#b23a5c, #f08aa6); margin-top: 26px; }
 .stop { font-size: 14px; font-weight: 600; color: var(--ink); text-decoration: underline wavy var(--skym); text-underline-offset: 4px; margin-left: 8px; min-height: 36px; }
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
 .acts.center { justify-content: center; }
@@ -155,7 +155,7 @@ details.hi summary span { font-size: 14px; color: var(--mute); }
 #wheel { width: 100%; height: 100%; display: block; overflow: visible; }
 #wheel path { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .f0 { fill: var(--lavs); } .f1 { fill: var(--card); } .f2 { fill: var(--sky); } .f3 { fill: var(--card); }
-.wt { font: 400 13px 'Poor Story', sans-serif; fill: var(--ink); } .f0t { fill: var(--ink); }
+.wt { font: 400 13px 'Stylish', sans-serif; fill: var(--ink); } .f0t { fill: var(--ink); }
 .rim { stroke: var(--ink); stroke-width: 3.5; }
 .pin { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 28px solid var(--ink); z-index: 2; }
 .hub { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 78px; height: 78px; border-radius: 50%; background: var(--ink); color: var(--bg); font: 400 20px/1 var(--hd); box-shadow: 0 0 0 5px var(--bg); }
@@ -242,9 +242,9 @@ fieldset.q legend { font-weight: 600; margin-bottom: 8px; padding: 0; }
 /* 캐릭터 그림 */
 .hrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .hrow .h { margin-bottom: 16px; }
-.mascot { display: block; height: auto; flex: none; user-select: none; -webkit-user-drag: none; }
+.mascot { filter: drop-shadow(0 0 1px light-dark(transparent, rgba(255, 255, 255, .6))) drop-shadow(0 0 10px light-dark(transparent, rgba(255, 255, 255, .16))); display: block; height: auto; flex: none; user-select: none; -webkit-user-drag: none; }
 .mascot.pair { width: 130px; margin-bottom: 10px; }
-.mascot.tile { width: 92px; margin-bottom: 12px; transform: rotate(3deg); filter: drop-shadow(2px 3px 0 rgba(31, 28, 36, .16)); }
+.mascot.tile { width: 92px; margin-bottom: 12px; transform: rotate(3deg); filter: drop-shadow(0 0 1px light-dark(transparent, rgba(255, 255, 255, .6))) drop-shadow(2px 3px 0 light-dark(rgba(31, 28, 36, .16), rgba(0, 0, 0, .35))); }
 .hrow .mascot.tile:nth-of-type(1) { transform: rotate(-3deg); }
 .mascot.big-tile { width: 132px; margin: 0 auto 18px; }
 .hero { width: min(330px, 86%); margin: 4px auto 6px; }
@@ -325,7 +325,7 @@ details.wishBox .chips.sub { margin-bottom: 14px; }
 .thumbs:empty { display: none; }
 .th { position: relative; width: 84px; height: 84px; }
 .th img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--sk3); border: 2px solid var(--ink); }
-.th button { position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 17px; line-height: 1; }
+.th button { position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--onlav); font-size: 17px; line-height: 1; }
 .rates { display: grid; gap: 8px; margin: 0 0 10px; }
 .rate { background: var(--lavs); border-radius: var(--sk2); padding: 10px 12px; }
 .rate b { font: 400 18px/1.2 var(--hd); margin-right: 8px; }
@@ -432,7 +432,7 @@ body.noscroll { overflow: hidden; }
 .eyeGrid button canvas { width: 100%; height: auto; display: block; border-radius: 10px; }
 .eyeGrid button[data-k=d] canvas { background: #2b2a3a; }
 .eyeGrid button[data-k=c] canvas { background: #f3f1fa; }
-.eyeGrid button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.eyeGrid button[aria-pressed=true] { background: var(--ink); color: var(--onlav); }
 .eyeFoot { display: flex; gap: 8px; }
 .eyeFoot .big { flex: 1.4; }
 

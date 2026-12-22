@@ -12,6 +12,17 @@ const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); retu
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+function setTheme(v, save = true) {
+  if (v !== 'dark' && v !== 'light') v = 'auto';
+  if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
+  if (save) lsSet('theme', v === 'auto' ? null : v);
+  document.querySelectorAll('#themeSel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  const [ml, md] = document.querySelectorAll('meta[name=theme-color]');
+  if (ml && md) {
+    if (v === 'auto') { ml.content = '#fefdfb'; ml.media = '(prefers-color-scheme: light)'; md.content = '#19181d'; md.media = '(prefers-color-scheme: dark)'; }
+    else { ml.media = md.media = 'all'; ml.content = md.content = v === 'dark' ? '#19181d' : '#fefdfb'; }
+  }
+}
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 const nid = () => Date.now().toString(36) + rnd(1e8).toString(36);
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -1404,6 +1415,7 @@ const byId = {
   bLeave: b => confirm2(b, '정말 나갈까요? 한 번 더 누르기', () => leaveLocal('공간에서 나왔어요. 같은 초대코드로 언제든 다시 들어올 수 있어요.'))
 };
 const acts = {
+  theme: b => setTheme(b.dataset.v),
   sleep: b => sleepToggle(+b.dataset.d), rmDay, addDay, plEdit: () => { const s = ui.setup; if (!s.editPl) { if (!s.place) { toast('먼저 밖에서/집에서/아직 몰라 중에 골라요'); return; } if (!rangeList().some(p => !SLOTS[P(p).i].meal)) { toast('시간표에서 시간을 먼저 골라요'); return; } s.mode = 'range'; s.wakeDay = null; } s.editPl = !s.editPl; renderSetup(); },
   newPlan: () => { ui.showSetup = true; renderPlanView(); $('#setup').scrollIntoView({ behavior: smooth() }); },
   aiReplan, rerollP: b => rerollP(+b.dataset.p), spinFor: b => spinFor(+b.dataset.p),
@@ -1564,6 +1576,7 @@ function saveEyes(eyesVal) {
 }
 function refreshEyeIcon() { drawIcon($('#eyeIcon'), eyeCur()); }
 document.addEventListener('eyeschange', refreshEyeIcon);
+setTheme(lsGet('theme'), false);
 try { const e = JSON.parse(lsGet('eyes') || 'null'); if (e) setEyes(e); } catch (e) {}
 refreshEyeIcon();
 $('#bEye').addEventListener('click', openEye);
