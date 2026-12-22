@@ -205,10 +205,25 @@
     <div class="row mt"><input id="wishFoodIn2" maxlength="30" placeholder="예: 마라샹궈, 오마카세" aria-label="먹어보고 싶은 메뉴"><button class="ghost" id="bWishFoodAdd2">담기</button></div>
   </div>
 </section>
+<section class="wrap tabv" id="t-croul" hidden>
+  <div class="hrow"><h2 class="h">커스텀 룰렛</h2></div>
+  <p class="small">항목을 2개 이상 넣고 돌려 보세요. 이 폰에만 저장돼요.</p>
+  <div class="wheelBox">
+    <div class="pin" aria-hidden="true"></div>
+    <div id="cWheelSpin"><svg id="cWheel" viewBox="-110 -110 220 220" role="img" aria-label="커스텀 룰렛"></svg></div>
+    <button class="hub" id="bCSpin">돌리기</button>
+  </div>
+  <div id="cResult" aria-live="polite"></div>
+  <div class="row mt"><input id="cIn" maxlength="20" placeholder="예: 치킨, 피자, 떡볶이" aria-label="룰렛에 넣을 항목"><button class="ghost" id="bCAdd">담기</button></div>
+  <p class="small" id="cCnt"></p>
+  <div id="cList"></div>
+  <div class="acts"><button class="ghost sm" data-act="cClear" id="bCClear" hidden>전부 지우기</button></div>
+</section>
 <section class="wrap tabv" id="t-content" hidden>
   <div class="hrow"><h2 class="h">콘텐츠</h2></div>
   <div class="menu">
     <button class="mbtn" data-go="trip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></svg><span>여행 계획 세우기</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="mbtn" data-go="croul"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="8"/><circle cx="12" cy="13.5" r="1.5"/><path d="M12 5.5v16M4 13.5h16M6.3 7.8l11.4 11.4M17.7 7.8 6.3 19.2M10 2.4h4L12 5.6z"/></svg><span>커스텀 룰렛</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
 </section>
 <section class="wrap tabv" id="t-trip" hidden>

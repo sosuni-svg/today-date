@@ -99,7 +99,7 @@ function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -1484,11 +1484,57 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; $('#a2hs').hidden = true; toast('홈 화면에 추가됐어요!'); });
 
 /* ---------- 홈 ---------- */
+/* ---------- 커스텀 룰렛 (이 폰에만 저장, 하나) ---------- */
+let cItems = [], cDeg = 0, cSpinning = false;
+try { const v = JSON.parse(lsGet('croul') || '[]'); if (Array.isArray(v)) cItems = v.filter(x => typeof x === 'string').slice(0, 12); } catch (e) {}
+const cSave = () => lsSet('croul', JSON.stringify(cItems));
+function renderCroul() {
+  if (!$('#cWheel')) return;
+  const n = cItems.length, R = 104, svg = $('#cWheel');
+  $('#bCSpin').disabled = n < 2 || cSpinning;
+  $('#cCnt').textContent = n ? `${n}/12개` : '아직 항목이 없어요.';
+  $('#bCClear').hidden = !n;
+  $('#cList').innerHTML = n ? `<ul class="wl">${cItems.map((t, i) => `<li><div><b>${esc(t)}</b></div><button class="ghost sm" data-act="cDel" data-i="${i}" aria-label="지우기">×</button></li>`).join('')}</ul>` : '';
+  if (!n) { svg.innerHTML = `<circle r="${R}" class="f1"/><circle r="${R}" fill="none" class="rim"/>`; return; }
+  if (n === 1) { svg.innerHTML = `<circle r="${R}" class="f0"/><text class="wt f0t" y="-60" text-anchor="middle" dominant-baseline="central" font-size="14">${esc(cItems[0])}</text><circle r="${R}" fill="none" class="rim"/>`; return; }
+  const seg = 360 / n, pt = (a, r) => [(r * Math.sin(a * Math.PI / 180)).toFixed(2), (-r * Math.cos(a * Math.PI / 180)).toFixed(2)];
+  let out = '';
+  cItems.forEach((name, i) => {
+    const [x0, y0] = pt((i - 0.5) * seg, R), [x1, y1] = pt((i + 0.5) * seg, R);
+    const cls = 'f' + ((i === n - 1 && i % 4 === 0) ? 2 : i % 4), ang = i * seg, fs = wheelFs(name);
+    out += `<path d="M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" class="${cls}"/>`;
+    out += `<text class="wt ${cls}t" font-size="${fs}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ang.toFixed(2)}) translate(0,-64) rotate(${ang > 180 ? 90 : -90})">${esc(name)}</text>`;
+  });
+  svg.innerHTML = out + `<circle r="${R}" fill="none" class="rim"/>`;
+}
+function addCItem() {
+  const inp = $('#cIn'), t = inp.value.trim().slice(0, 20);
+  if (!t) { inp.focus(); return; }
+  if (cItems.length >= 12) { toast('항목은 12개까지 넣을 수 있어요'); return; }
+  if (cItems.includes(t)) { toast('이미 있는 항목이에요'); return; }
+  cItems.push(t); cSave(); inp.value = ''; $('#cResult').innerHTML = ''; renderCroul();
+}
+function spinC() {
+  if (cSpinning || cItems.length < 2) return;
+  const n = cItems.length, k = rnd(n), seg = 360 / n;
+  const jitter = (rnd(1000) / 1000 - 0.5) * seg * 0.6;
+  const cur = ((cDeg % 360) + 360) % 360, target = ((360 - k * seg - jitter) % 360 + 360) % 360;
+  cDeg += 360 * 5 + ((target - cur + 360) % 360);
+  cSpinning = true; $('#cResult').innerHTML = '';
+  const hub = $('#bCSpin'); hub.disabled = true; hub.textContent = '두근두근';
+  const el = $('#cWheelSpin'), pick = cItems[k];
+  const done = () => { if (!cSpinning) return; cSpinning = false; hub.disabled = cItems.length < 2; hub.textContent = '돌리기'; $('#cResult').innerHTML = `<div class="fres"><p class="kick">결과는</p><b class="fname">${esc(pick)}</b></div>`; };
+  el.style.transform = `rotate(${cDeg}deg)`;
+  if (reduceMotion()) { done(); return; }
+  el.addEventListener('transitionend', done, { once: true });
+  setTimeout(done, 4700);
+}
 function setWishTab(k) {
   $$('#wishSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === k)));
   $('#wishP-act').hidden = k !== 'act'; $('#wishP-food').hidden = k !== 'food';
 }
 function goFromHome(go) {
+  if (go === 'croul') { setTab('croul'); renderCroul(); return; }
   if (go === 'wish') { setTab('wish'); setWishTab('act'); return; }
   if (go === 'plan') { ui.showSetup = true; setTab('date'); renderPlanView(); return; }
   if (go === 'brief') ui.bv = 'brief';
@@ -1500,7 +1546,7 @@ const byId = {
   bCreate: createSpace, bJoin: b => joinSpace(b, null),
   bDecide: b => decide(b, false), bDecideAI: b => decide(b, true), bDecideWish: b => decide(b, false, true),
   bWx: () => { ui.setup.wx = !ui.setup.wx; renderSetup(); }, bOccOff: () => { ui.setup.occasion = null; renderSetup(); },
-  bWishActAdd: () => addWish('act'), bWishFoodAdd: () => addWish('food'), bWishActAdd2: () => addWish('act', '2'), bWishFoodAdd2: () => addWish('food', '2'),
+  bCAdd: addCItem, bCSpin: spinC, bWishActAdd: () => addWish('act'), bWishFoodAdd: () => addWish('food'), bWishActAdd2: () => addWish('act', '2'), bWishFoodAdd2: () => addWish('food', '2'),
   bWishFood: () => { ui.food.wishOnly = !ui.food.wishOnly; ui.foodPick = null; refreshWheel(false); renderFoodResult(); renderExcl(); },
   bRecSave: saveRec, bRecCancel: () => { $('#recForm').hidden = true; ui.rec = freshRec(); },
   bPcAdd: () => addCost('cost'), bLedAdd: () => addCost('led'),
@@ -1534,6 +1580,8 @@ async function changeLang(l) {
   if (LANG_COUNTRIES[l].length > 1 && $('#a2hs').hidden) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
 }
 const acts = {
+  cDel: b => { if (cSpinning) return; cItems.splice(+b.dataset.i, 1); cSave(); $('#cResult').innerHTML = ''; renderCroul(); },
+  cClear: b => confirm2(b, '전부 지울까요?', () => { if (cSpinning) return; cItems = []; cSave(); $('#cResult').innerHTML = ''; renderCroul(); }),
   wishTab: b => setWishTab(b.dataset.v),
   a2lang: b => { const p = $('#a2Lang'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); },
   lang: b => changeLang(b.dataset.v),
@@ -1589,6 +1637,7 @@ $('#disCustom').addEventListener('keydown', e => { if (e.key === 'Enter') addCus
 $('#planDate').addEventListener('change', e => { const v = e.target.value; ui.setup.start = v && v >= ymd() ? v : ymd(); renderSetup(); });
 $('#wishActIn').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('act'); });
 $('#wishFoodIn').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('food'); });
+$('#cIn').addEventListener('keydown', e => { if (e.key === 'Enter') addCItem(); });
 $('#wishActIn2').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('act', '2'); });
 $('#wishFoodIn2').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('food', '2'); });
 $('#recPhotos').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; addPhotos(f); });

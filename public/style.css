@@ -548,3 +548,8 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .globeBtn svg { width: 22px; height: 22px; }
 .globeBtn[aria-expanded=true] { background: var(--lavs); color: var(--ink); }
 .a2lang { margin: 0 0 12px; padding: 10px 0 2px; display: grid; gap: 8px; }
+
+/* 커스텀 룰렛 */
+#cWheelSpin { width: 100%; height: 100%; transition: transform 4.2s cubic-bezier(.12, .72, .16, 1); will-change: transform; }
+#cWheel { width: 100%; height: 100%; display: block; overflow: visible; }
+#cWheel path { stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
