@@ -1898,7 +1898,7 @@ async function saveBriefImg(pl) {
   const draw = (H) => {
     c.clearRect(0, 0, W, H);
     c.fillStyle = '#f4f1fb'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 6; c.beginPath(); c.roundRect(PAD, PAD, W - PAD * 2, H - PAD * 2, 40); c.fill(); c.stroke();
+    c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 3; c.beginPath(); c.roundRect(PAD, PAD, W - PAD * 2, H - PAD * 2, 40); c.fill(); c.stroke();
     let y = PAD + 100; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.fillText('오늘 뭐하지?', PAD + IN, y); y += 56;
     c.fillStyle = '#1f1c24'; for (const l of lines(planRangeText(pl), `400 46px ${F}`, tw)) { c.font = `400 46px ${F}`; c.fillText(l, PAD + IN, y); y += 58; }
@@ -1933,7 +1933,7 @@ async function saveLetter() {
   const W = 1080, H = 1560, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const c = cv.getContext('2d'), F = "'Stylish','IBM Plex Sans KR',sans-serif";
   c.fillStyle = '#f4f1fb'; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 6;
+  c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 3;
   c.beginPath(); c.roundRect(70, 70, W - 140, H - 140, 40); c.fill(); c.stroke();
   c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.textAlign = 'center'; c.fillText('D A T E   I N V I T A T I O N', W / 2, 170);
   const img = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = ivPhotoSrc(l); });
