@@ -12,6 +12,9 @@ export const MOVE = set('공원 배드민턴·캐치볼|탁구장 한 시간|러
 // 짧게 끝나서 반 칸만 쓰는 것 (한 칸에 두 개까지)
 export const SMALL = set('한강 돗자리 피크닉|고궁·공원 산책|주제 정해 사진 산책|노을 명소에서 일몰 보기|강변 야경 산책|포장마차 어묵 + 밤 산책|둘레길·성곽길 걷기|동전 던지기 산책|소품 쓰고 즉석 사진|만 원 선물 미션|오락실 대결|코인노래방 배틀|루프탑 바에서 야경|북카페에서 각자 책 읽기|무료 전시·갤러리 산책|재래시장 구경 + 길거리 간식');
 
+// 밤(저녁 이후) 칸에는 넣지 않는 것: 낮에 문을 열거나 어두우면 하기 힘든 체험
+export const NO_NIGHT = set('실내 골프 레슨|실내 클라이밍 원데이|플라워 원데이 클래스|쿠킹 클래스|커플 향수 만들기|반지·팔찌 공방|도자기 페인팅|커플 스냅 촬영|호텔 데이유즈|한강 자전거 라이딩|승마 체험|패들보드·카약 체험|놀이공원 자유이용권|카트 레이싱|패러글라이딩|요트·유람선 투어|동네 뒷산 등산|근교 드라이브 + 케이블카|랜덤 버스 여행|미술관 기획전 + 도슨트|무료 전시·갤러리 산책|재래시장 구경 + 길거리 간식|한옥 찻집 다도 체험');
+
 const BIGLIM = { calm: 99, active: 1, special: 2 };
 
 // 글자 금액("2인 6~10만원")을 [최소, 최대] 만원으로 읽기
@@ -50,7 +53,7 @@ export function planOutDay(es, pref, used, opt = {}) {
   const lim = BIGLIM[mood] || 99;
   const out = {}, taken = new Set();
   const all = outPools();
-  const okT = (x, e, strict) => x.a[3].includes(e.time) && (!e.indoor || x.a[3].includes('i')) && !used.has(x.a[0]) && (!strict || !done.has(x.a[0]));
+  const okT = (x, e, strict) => x.a[3].includes(e.time) && !(e.time === 'n' && NO_NIGHT.has(x.a[0])) && (!e.indoor || x.a[3].includes('i')) && !used.has(x.a[0]) && (!strict || !done.has(x.a[0]));
   const flipBud = () => bud === 'rich' ? (rnd.f() < .5 ? 'rich' : 'poor') : 'poor';   // 지갑 넉넉해도 비싼 것만 나오지 않게
 
   // 1) 큰 이벤트 자리 정하기
@@ -72,7 +75,7 @@ export function planOutDay(es, pref, used, opt = {}) {
     const next = es[i + 1] && !taken.has(i + 1) ? es[i + 1] : null;
     for (const strict of [true, false]) {
       for (const pool of [all.filter(x => x.mood === mood && x.bud === bud), ...(bud === 'rich' ? [all.filter(x => x.mood === mood)] : [])]) {
-        const c = pool.filter(x => BIG.has(x.a[0]) && okT(x, e, strict) && (!LONG.has(x.a[0]) || (next && !longUsed)));
+        const c = pool.filter(x => BIG.has(x.a[0]) && okT(x, e, strict) && (!LONG.has(x.a[0]) || (next && !longUsed && !(next.time === 'n' && NO_NIGHT.has(x.a[0])))));
         if (!c.length) continue;
         const x = pick(c);
         out[e.p] = mk(x.a); used.add(x.a[0]); taken.add(i); bigSlots.push(i); bigs++;
@@ -104,7 +107,7 @@ export function planOutDay(es, pref, used, opt = {}) {
       for (const t of tiers) { const c = t.filter(x => okT(x, e, strict)); if (c.length) { chosen = pick(c); break; } }
       if (chosen) break;
     }
-    if (!chosen) { const c = all.filter(x => x.a[3].includes(e.time)); chosen = pick(c.length ? c : all); }
+    if (!chosen) { const c = all.filter(x => x.a[3].includes(e.time) && !(e.time === 'n' && NO_NIGHT.has(x.a[0]))); chosen = pick(c.length ? c : all); }
     used.add(chosen.a[0]);
     let item = mk(chosen.a);
     // 반 칸짜리 두 개를 한 칸에
