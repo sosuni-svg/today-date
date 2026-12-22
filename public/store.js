@@ -110,9 +110,10 @@ function fireStore(fs, db, uid, model, ctx) {
         return next ? (claim ? 'claimed' : 'joined') : 'already';
       });
     },
-    async ai(prompt, onProgress, signal) {
+    async ai(prompt, onProgress, signal, images) {
       if (!model) throw { code: 'noai' };
-      const r = await model.generateContentStream(prompt, signal ? { signal } : undefined);
+      const req = images && images.length ? [{ text: prompt }, ...images.map(i => ({ inlineData: { mimeType: i.mimeType, data: i.data } }))] : prompt;
+      const r = await model.generateContentStream(req, signal ? { signal } : undefined);
       let acc = '';
       for await (const ch of r.stream) {
         if (signal && signal.aborted) throw { code: 'cancelled' };

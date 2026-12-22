@@ -446,3 +446,27 @@ body.noscroll { overflow: hidden; }
 .plEdit { font: 400 12px/1 inherit; font-size: 12px; font-weight: 400; color: var(--mute); background: none; border: 0; padding: 4px 6px; margin-left: 6px; min-height: 0; text-decoration: underline; cursor: pointer; }
 .plEdit[aria-pressed=true] { color: var(--ink); font-weight: 600; }
 .cell.editable { outline: 2px dashed var(--mute); outline-offset: 2px; }
+
+/* 장소 드롭다운 + 호캉스 */
+.plsel { display: inline-block; margin-bottom: 10px; }
+.plsel select { border: 2px solid var(--ink); border-radius: var(--sk3); padding: 8px 40px 8px 16px; min-height: 44px; font-size: 16px; font-weight: 600; background: var(--card); color: var(--ink); opacity: 1; }
+.plsel::after { right: 16px; }
+:root { --hotelc: light-dark(#dbe3f5, #3c4866); --hotelon: light-dark(#22304f, #e8eeff); --resvc: light-dark(#f5e9b8, #6b5f2a); --resvon: light-dark(#3a3210, #fff6d6); }
+.cell.in.pl-hotel { background: var(--hotelc); border-color: var(--hotelc); color: var(--hotelon); }
+.cell.in.resv, .cell.resv { background: var(--resvc); border-color: var(--ink); color: var(--resvon); }
+.pb.hotel { background: var(--hotelc); color: var(--hotelon); }
+/* 예약해둔 곳 */
+details.resv { margin: 4px 0 14px; border: 2px dashed var(--ink); border-radius: var(--sk2); padding: 0 14px 10px; background: var(--card); }
+details.resv summary { font: 400 19px/1.2 var(--hd); padding: 13px 0; cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: center; }
+details.resv summary::after { content: '+'; margin-left: auto; font: 400 22px/1 var(--hd); }
+details.resv[open] summary::after { content: '–'; }
+details.resv textarea { width: 100%; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: 15px; background: var(--bg, transparent); color: var(--ink); resize: vertical; }
+.resvAct { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.filebtn { display: inline-flex; align-items: center; cursor: pointer; }
+.rc { border: 2px solid var(--ink); border-radius: 14px; padding: 10px; margin-top: 10px; display: grid; gap: 8px; }
+.rc1, .rc2 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rc input, .rc select { font: inherit; font-size: 15px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 6px 8px; background: var(--card); color: var(--ink); min-width: 0; }
+.rc1 input[data-rf=name] { flex: 1; }
+.rc2 input[data-rf=area] { flex: 1; min-width: 90px; }
+.rc .x { margin-left: auto; }
+.rc .rw { color: var(--mute); margin: 0; }

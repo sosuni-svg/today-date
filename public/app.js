@@ -34,7 +34,7 @@ const slotShort = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`;
 
 /* ---------- 상태 ---------- */
 const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], costs: [], wx: null, subs: [], planInit: false };
-function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, pl: {}, editPl: false, prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
+function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, pl: {}, editPl: false, resv: [], prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
 const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
   food: { meal: defMeal(), kind: 'any', taste: 'any', wallet: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
@@ -221,13 +221,51 @@ function isSkipped(p, s = su()) { const { d, i } = P(p); return d > 0 && s.wake[
 function rangeEnd(s = su()) { return s.e != null ? s.e : s.s; }
 function rangeList(s = su()) { if (s.s == null) return []; const out = []; for (let p = s.s; p <= rangeEnd(s); p++) if (!isSkipped(p, s)) out.push(p); return out; }
 function rangeDays(s = su()) { return [...new Set(rangeList(s).map(p => P(p).d))]; }
-function placeAt(p, s = su()) { return s.pl[p] || s.place; }
-const PL_NEXT = { out: 'home', home: 'unk', unk: 'out' }, PL_LAB = { out: '밖', home: '집', unk: '몰라' };
+const PL_NEXT = { out: 'home', home: 'hotel', hotel: 'unk', unk: 'out' }, PL_LAB = { out: '밖', home: '집', hotel: '호캉스', unk: '몰라' };
+const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const ddiff = (a, b) => Math.round((Date.UTC(...a.split('-').map((x, i) => (i === 1 ? +x - 1 : +x))) - Date.UTC(...b.split('-').map((x, i) => (i === 1 ? +x - 1 : +x)))) / 864e5);
+const slotIdxFor = (kind, t) => kind === 'meal' ? (t < 600 ? 0 : t < 930 ? 2 : 4) : (t < 720 ? 1 : t < 1050 ? 3 : 5);
+const resvOk = r => r && r.name && /^\d{4}-\d\d-\d\d$/.test(r.date || '') && mins(r.time) != null;
+function resvCells(s = su()) {
+  const m = {}, stay = new Set();
+  (s.resv || []).forEach((r, ri) => {
+    if (!resvOk(r)) return;
+    const di = ddiff(r.date, s.start); if (di < 0 || di >= s.days) return;
+    const p = di * 6 + slotIdxFor(r.kind, mins(r.time)); if (!m[p]) m[p] = { r, ri };
+    if (r.kind === 'hotel') {
+      const od = /^\d{4}-\d\d-\d\d$/.test(r.outDate || '') ? ddiff(r.outDate, s.start) : di + 1, ot = mins(r.outTime);
+      const end = od * 6 + (ot == null ? 1 : slotIdxFor('act', ot));
+      for (let q = p + 1; q <= Math.min(end, s.days * 6 - 1); q++) stay.add(q);
+    }
+  });
+  return { m, stay };
+}
+function placeAt(p, s = su()) {
+  const rc = resvCells(s), hit = rc.m[p];
+  if (hit) return hit.r.kind === 'hotel' ? 'hotel' : 'out';
+  if (s.pl[p]) return s.pl[p];
+  return rc.stay.has(p) ? 'hotel' : s.place;
+}
+function fitResv() {
+  const s = su(), ok = (s.resv || []).filter(resvOk); if (!ok.length) return;
+  const first = ok.map(r => r.date).sort()[0];
+  if (first < s.start && first >= ymd()) s.start = first;
+  let need = 1;
+  ok.forEach(r => { const di = ddiff(r.date, s.start); if (di < 0) return; need = Math.max(need, di + 1); if (r.kind === 'hotel') { const od = /^\d{4}-\d\d-\d\d$/.test(r.outDate || '') ? ddiff(r.outDate, s.start) : di + 1; need = Math.max(need, od + 1); } });
+  need = Math.min(need, 7);
+  while (s.days < need) { s.days++; s.prefs.push({ ...(s.prefs[s.days - 2] || { mood: null, budget: null }) }); }
+  const rc = resvCells(s), ps = [...Object.keys(rc.m).map(Number), ...rc.stay]; if (!ps.length) return;
+  const lo = Math.min(...ps), hi = Math.max(...ps);
+  if (s.s == null) { s.s = lo; s.e = hi; } else { s.s = Math.min(s.s, lo); s.e = Math.max(rangeEnd(s), hi); }
+  if (!s.place) s.place = 'unk';
+  ok.forEach(r => { const di = ddiff(r.date, s.start); const pr = s.prefs[di]; if (pr && !pr.mood && MOODS[r.mood]) pr.mood = r.mood; });
+}
 function tapCell(p) {
   const s = su(), { d, i } = P(p);
   if (s.editPl) {
     if (!rangeList().includes(p)) { toast('고른 시간 안의 칸을 눌러요'); return; }
     if (SLOTS[i].meal) { toast('식사 칸은 바꾸지 않아도 돼요'); return; }
+    if (resvCells().m[p]) { toast('예약해둔 칸이에요'); return; }
     s.pl[p] = PL_NEXT[placeAt(p)]; renderSetup(); return;
   }
   if (s.mode === 'wake') {
@@ -264,13 +302,13 @@ function sleepToggle(d) {
 function guideText() {
   const s = su();
   if (s.mode === 'wake') return `${s.wakeDay + 1}일차에 일어날 칸을 눌러요. 그 앞 칸은 건너뛰어요.`;
-  if (s.editPl) return '칸을 누르면 밖 → 집 → 아직 몰라 순서로 바뀌어요';
+  if (s.editPl) return '칸을 누르면 밖 → 집 → 호캉스 → 아직 몰라 순서로 바뀌어요';
   if (s.s == null) return '같이 있을 시작 칸을 눌러요';
   if (s.e == null) return `${slotShort(s.s)}부터! 이제 끝 칸을 눌러요`;
   return `${slotShort(s.s)} → ${slotShort(s.e)} · 다시 고르려면 아무 칸이나 눌러요`;
 }
 function renderTrack() {
-  const s = su(), r = new Set(rangeList()); let h = '';
+  const s = su(), r = new Set(rangeList()), rc = resvCells(s); let h = '';
   for (let d = 0; d < s.days; d++) {
     const picking = s.mode === 'wake' && s.wakeDay === d, wk = s.wake[d];
     h += `<div class="day"><div class="dh"><b>${d + 1}일차</b><span class="dd">${shortD(dateOf(d))}</span>`;
@@ -278,13 +316,14 @@ function renderTrack() {
     if (d > 0 && d === s.days - 1) h += `<button class="x" data-act="rmDay" aria-label="${d + 1}일차 빼기">×</button>`;
     h += '</div><div class="cells">';
     SLOTS.forEach((S0, i) => {
-      const p = d * 6 + i, skip = isSkipped(p), inR = r.has(p);
-      const cls = ['cell', S0.meal ? 'meal' : 'act', inR ? 'in' : '', skip ? 'skip' : '', picking ? 'pick' : '', (inR && !S0.meal && s.place) ? 'pl-' + placeAt(p) : '', (s.editPl && inR && !S0.meal) ? 'editable' : ''].join(' ');
+      const p = d * 6 + i, skip = isSkipped(p), inR = r.has(p), rv = rc.m[p];
+      const cls = ['cell', S0.meal ? 'meal' : 'act', inR ? 'in' : '', skip ? 'skip' : '', picking ? 'pick' : '', (inR && !S0.meal && s.place) ? 'pl-' + placeAt(p) : '', (s.editPl && inR && !S0.meal && !rv) ? 'editable' : '', rv ? 'resv' : ''].join(' ');
       let bd = '';
       if (skip) bd = 'zzz';
+      else if (rv) bd = '예약';
       else if (p === s.s) bd = '시작';
       else if (s.e != null && p === s.e) bd = '끝';
-      const sub = S0.meal ? '식사' : (inR && s.place) ? PL_LAB[placeAt(p)] : '활동';
+      const sub = S0.meal ? '식사' : rv ? '예약' : (inR && s.place) ? PL_LAB[placeAt(p)] : '활동';
       h += `<button class="${cls}" data-p="${p}" aria-pressed="${inR}" aria-label="${d + 1}일차 ${S0.label}${bd ? ' ' + bd : ''}"><span class="t">${S0.short}</span><span class="sub">${sub}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`;
     });
     h += '</div></div>';
@@ -314,6 +353,8 @@ function renderSetup() {
   const pe = $('#bPlEdit'), pg = $('#plGuide');
   pe.setAttribute('aria-pressed', String(!!s.editPl)); pe.textContent = s.editPl ? '수정 끝내기' : '하나씩 눌러서 수정하기';
   pg.hidden = true;
+  $('#plSel').value = s.place || '';
+  renderResv();
   renderPrefs();
   const issue = setupIssue(), hasAct = rangeList().some(p => !SLOTS[P(p).i].meal);
   $('#setupMsg').textContent = issue;
@@ -365,10 +406,16 @@ function doneTitles() {
 const wishActs = () => S.wish.filter(w => w.kind === 'act' && !w.done);
 const wishFoods = () => S.wish.filter(w => w.kind === 'food' && !w.done);
 function makePlan(wishOnly) {
-  const s = su(), slots = rangeList(), used = new Set(), items = {}, done = doneTitles();
+  const s = su(), slots = rangeList(), used = new Set(), items = {}, done = doneTitles(), rc = resvCells(s);
   let wishes = wishOnly ? shuffle(wishActs()) : [], fromWish = 0;
   for (const p of slots) {
     const { d, i } = P(p), S0 = SLOTS[i];
+    const hit = rc.m[p];
+    if (hit) {
+      const r = hit.r, when = `예약 ${r.time}${r.area ? ' · ' + r.area : ''}`;
+      if (r.kind === 'meal' && S0.meal) { items['s' + p] = { type: 'meal', meal: S0.meal, n: r.name, why: when, resv: true }; continue; }
+      if (r.kind !== 'meal' && !S0.meal) { items['s' + p] = { type: 'act', place: r.kind === 'hotel' ? 'hotel' : 'out', t: r.kind === 'hotel' ? r.name + ' 체크인' : r.name, d: when, c: '', resv: true }; continue; }
+    }
     if (S0.meal) { items['s' + p] = { type: 'meal', meal: S0.meal }; continue; }
     let place = placeAt(p); if (place === 'unk') place = badDay(d) ? 'home' : (Math.random() < .65 ? 'out' : 'home');
     const wi = wishes.findIndex(w => !w.place || w.place === place);
@@ -377,7 +424,7 @@ function makePlan(wishOnly) {
   }
   const wx = {};
   for (const d of [...new Set(slots.map(p => P(p).d))]) { const w = wxOf(dateOf(d)); if (w && w.label) wx[d] = (w.bad && s.wx ? '실내 위주 · ' : '') + w.label; }
-  return { slots, items, prefs: s.prefs.map(x => ({ ...x })), days: s.days, place: s.place, wake: { ...s.wake }, startDate: s.start, occasion: s.occasion || '', wx, fromWish, date: ymd(), createdAt: Date.now(), at: Date.now(), by: S.uid, note: '', prev: null };
+  return { slots, items, prefs: s.prefs.map(x => ({ ...x })), days: s.days, place: s.place, resv: (s.resv || []).filter(resvOk).map(r => ({ ...r })), wake: { ...s.wake }, startDate: s.start, occasion: s.occasion || '', wx, fromWish, date: ymd(), createdAt: Date.now(), at: Date.now(), by: S.uid, note: '', prev: null };
 }
 function placeText(pl) {
   if (pl.place === 'mix') return pl.mix === 'homeFirst' ? '집 → 밖' : '밖 → 집'; // 예전 계획
@@ -387,11 +434,14 @@ function placeText(pl) {
 function planRangeText(pl) { const a = pl.slots[0], b = pl.slots[pl.slots.length - 1]; return `${slotShort(a)}${a !== b ? ' → ' + slotShort(b) : ''} · ${placeText(pl)}`; }
 function dislikeText() { const { tags, custom } = allDislikes(); return [...tags, ...custom].join(', ') || '없음'; }
 function aiPlanPrompt(pl) {
-  const acts = pl.slots.filter(p => pl.items['s' + p].type === 'act');
+  const acts = pl.slots.filter(p => pl.items['s' + p].type === 'act' && !pl.items['s' + p].resv);
+  const rv = (pl.resv || []).map(r => `${r.date} ${r.time} ${r.name}(${{ meal: '식사', hotel: '호텔 체크인', other: '일정' }[r.kind] || '일정'}${r.area ? ', ' + r.area : ''}${r.kind === 'hotel' && r.outDate ? ', 체크아웃 ' + r.outDate + ' ' + (r.outTime || '') : ''})`);
+  const rvArea = (pl.resv || []).map(r => r.area).filter(Boolean)[0];
   return `너는 결정장애 커플을 위한 데이트 플래너야. 아래 시간표의 '활동' 칸을 채워줘. 식사 칸은 채우지 마(나중에 룰렛으로 정해).
 
 [조건]
-- 주로 노는 동네: ${(S.couple && S.couple.area) || '정하지 않음 (서울 기준으로 무난하게)'}
+- 주로 노는 동네: ${rvArea || (S.couple && S.couple.area) || '정하지 않음 (서울 기준으로 무난하게)'}${rvArea ? ' (예약한 곳 기준)' : ''}
+- 예약해둔 곳(시간표에 이미 고정돼 있으니 바꾸지 말고, 그 주변·그 시간 흐름에 맞춰 나머지를 채워): ${rv.join(' / ') || '없음'}
 - 날짜: ${pl.startDate || ymd()}부터 (계절: ${season()})
 - 날씨: ${Object.entries(pl.wx || {}).map(([d, l]) => `${+d + 1}일차 ${l}`).join(' / ') || '정보 없음'} (비·미세먼지 날엔 밖 활동을 실내로)
 - 특별한 날: ${pl.occasion || '없음'}${pl.occasion ? ' (기념일답게 특별하고 로맨틱하게)' : ''}
@@ -406,7 +456,9 @@ ${acts.map(p => { const it = pl.items['s' + p], pr = pl.prefs[P(p).d]; return `k
 
 [규칙]
 - 그 시간대에 실제로 할 수 있는 것만. 오전 활동은 오전에 여는 곳, 저녁 이후 활동은 늦게까지 여는 곳이거나 집에서 할 수 있는 것.
-- '집에서' 칸은 집 안에서, '밖에서' 칸은 밖에서 하는 활동.
+- '집에서' 칸은 집 안에서, '밖에서' 칸은 밖에서 하는 활동, '호캉스' 칸은 호텔 객실·수영장·스파·라운지·룸서비스처럼 호텔 안(또는 바로 앞)에서 즐기는 활동.
+- 식사 예약이 있으면 식사 앞뒤 칸은 그 식당과 가까운 곳에서 어울리는 활동(식전 산책·전시, 식후 카페·산책·야경 등)으로 짜.
+- 호텔 예약이 있으면 체크인 이후 호캉스 칸을 그 호텔에서 보내는 계획으로 짜고, 체크아웃 아침 칸은 여유 있게.
 - 무드(여유롭게=잔잔하고 정적인 / 활동적으로=몸을 쓰는 / 색다르게=특별한 이벤트)와 예산(넉넉할 때 / 아낄 때)을 지켜.
 - 활동끼리 겹치지 않게, 앞뒤 동선이 자연스럽게.
 - 실존하는 지역·명소 이름은 써도 되지만, 확실하지 않은 가게 이름은 지어내지 마.
@@ -420,7 +472,7 @@ function applyAIItems(pl, res) {
   let n = 0;
   for (const p of pl.slots) {
     const k = 's' + p, it = pl.items[k], v = src[k];
-    if (it.type !== 'act' || !v || !v.t) continue;
+    if (it.type !== 'act' || it.resv || !v || !v.t) continue;
     pl.items[k] = { type: 'act', place: it.place, t: String(v.t).slice(0, 60), d: String(v.d || '').slice(0, 220), c: String(v.c || '').slice(0, 40) };
     n++;
   }
@@ -431,7 +483,7 @@ async function decide(btn, useAI, wishOnly) {
   if (setupIssue() || aiCtl) return;
   const plan = makePlan(wishOnly), st = $('#planStatus');
   if (wishOnly && !plan.fromWish) { toast('지금 칸에 맞는 위시 항목이 없어요'); return; }
-  if (useAI) {
+  if (useAI && plan.slots.some(p => plan.items['s' + p].type === 'act' && !plan.items['s' + p].resv)) {
     if (!S.st.hasAI) { st.textContent = aiErr({ code: 'noai' }); return; }
     busy(btn, true, 'AI가 짜는 중…');
     try { applyAIItems(plan, await askAI(aiPlanPrompt(plan), st, $('#bPlanStop'))); st.textContent = ''; }
@@ -460,6 +512,7 @@ async function aiReplan(btn) {
 }
 function rerollP(p) {
   const pl = S.plan; if (!pl) return;
+  if ((pl.items['s' + p] || {}).resv) return;
   const it = pl.items['s' + p], used = new Set(Object.values(pl.items).filter(x => x.type === 'act').map(x => x.t));
   const wxl = (pl.wx || {})[P(p).d] || '';
   const n = pickAct(it.place, pl.prefs[P(p).d], SLOTS[P(p).i].time, used, { done: doneTitles(), indoor: wxl.startsWith('실내') });
@@ -469,9 +522,9 @@ function rowHtml(pl, p, mode) {
   const it = pl.items['s' + p] || {}, S0 = SLOTS[P(p).i];
   if (it.type === 'meal') {
     const done = !!it.n;
-    return `<li class="k-meal"><span class="sl">${S0.short}</span><div>${done ? `<b class="tt">${esc(it.n)}</b>${it.why ? `<p>${esc(it.why)}</p>` : ''}<span class="by">${esc(byName(it.by))} 결정</span>${mode !== 'view' ? mapLinks(it.n) : ''}` : `<b class="tt empty-meal">${S0.label} · 아직</b>`}${mode !== 'view' ? `<button class="rr" data-act="spinFor" data-p="${p}">${done ? '룰렛 다시 돌리기' : '룰렛 돌려서 정하기'}</button>` : ''}</div></li>`;
+    return `<li class="k-meal"><span class="sl">${S0.short}</span><div>${done ? `<b class="tt">${esc(it.n)}</b>${it.why ? `<p>${esc(it.why)}</p>` : ''}${it.resv ? '<span class="cost">예약</span>' : `<span class="by">${esc(byName(it.by))} 결정</span>`}${mode !== 'view' ? mapLinks(it.n) : ''}` : `<b class="tt empty-meal">${S0.label} · 아직</b>`}${mode !== 'view' && !it.resv ? `<button class="rr" data-act="spinFor" data-p="${p}">${done ? '룰렛 다시 돌리기' : '룰렛 돌려서 정하기'}</button>` : ''}</div></li>`;
   }
-  return `<li class="k-act"><span class="sl">${S0.short}</span><div><span class="pb ${it.place === 'home' ? 'home' : ''}">${PLACES[it.place] || ''}</span><b class="tt">${esc(it.t)}</b>${it.d ? `<p>${esc(it.d)}</p>` : ''}${it.c ? `<span class="cost">${esc(it.c)}</span>` : ''}${it.wish ? '<span class="cost">위시</span>' : ''}${mode !== 'view' && it.place === 'out' ? mapLinks(it.t.split(' + ')[0]) : ''}${mode === 'edit' ? `<button class="rr" data-act="rerollP" data-p="${p}">이것만 다시 뽑기</button>` : ''}</div></li>`;
+  return `<li class="k-act"><span class="sl">${S0.short}</span><div><span class="pb ${it.place === 'home' ? 'home' : it.place === 'hotel' ? 'hotel' : ''}">${PLACES[it.place] || ''}</span><b class="tt">${esc(it.t)}</b>${it.d ? `<p>${esc(it.d)}</p>` : ''}${it.c ? `<span class="cost">${esc(it.c)}</span>` : ''}${it.wish ? '<span class="cost">위시</span>' : ''}${it.resv ? '<span class="cost">예약</span>' : ''}${mode !== 'view' && it.place === 'out' ? mapLinks(it.t.split(' + ')[0]) : ''}${mode === 'edit' && !it.resv ? `<button class="rr" data-act="rerollP" data-p="${p}">이것만 다시 뽑기</button>` : ''}</div></li>`;
 }
 function planDaysHtml(pl, mode) {
   const byDay = {}; pl.slots.forEach(p => { (byDay[P(p).d] = byDay[P(p).d] || []).push(p); });
@@ -844,13 +897,13 @@ function aiErr(e) {
   if (/SAFETY|blocked/i.test(m)) return 'AI가 이 요청에는 답하지 않았어요. 내용을 바꿔서 다시 해 주세요.';
   return '연결에 문제가 있었어요. 다시 해 주세요.';
 }
-async function askAI(prompt, stat, stopBtn) {
+async function askAI(prompt, stat, stopBtn, images) {
   if (!S.st.hasAI) throw { code: 'noai' };
   aiCtl = new AbortController(); stopBtn.hidden = false;
   stat.textContent = 'AI가 생각하는 중… 보통 10~40초 걸려요.';
   const ctl = aiCtl;
   try {
-    const res = await S.st.ai(prompt, n => { if (!ctl.signal.aborted) stat.textContent = `AI가 작성하는 중… ${n.toLocaleString('ko-KR')}자`; }, ctl.signal);
+    const res = await S.st.ai(prompt, n => { if (!ctl.signal.aborted) stat.textContent = `AI가 작성하는 중… ${n.toLocaleString('ko-KR')}자`; }, ctl.signal, images);
     if (ctl.signal.aborted) throw { code: 'cancelled' };
     return res;
   } finally { aiCtl = null; stopBtn.hidden = true; }
@@ -860,7 +913,7 @@ async function runFix(btn) {
   if (!pl || aiCtl) return;
   if (!S.st.hasAI) { st.textContent = aiErr({ code: 'noai' }); return; }
   if (!ui.fix.sel.length) { st.textContent = '바꿀 칸을 하나 이상 골라 주세요.'; return; }
-  const rows = pl.slots.map(p => { const it = pl.items['s' + p], pr = pl.prefs[P(p).d] || {}; return `- key=s${p} | ${slotLabel(p)} | ${it.type === 'act' ? `활동 | ${PLACES[it.place]} | ${MOODS[pr.mood]} | ${BUDGETS[pr.budget]} | ${it.t} | ${it.d || ''} | ${it.c || ''}` : `식사 | ${it.n || '미정'}`}`; }).join('\n');
+  const rows = pl.slots.map(p => { const it = pl.items['s' + p], pr = pl.prefs[P(p).d] || {}; return `- key=s${p} | ${slotLabel(p)} | ${it.type === 'act' ? `활동 | ${PLACES[it.place]} | ${MOODS[pr.mood]} | ${BUDGETS[pr.budget]} | ${it.t} | ${it.d || ''} | ${it.c || ''}` : `식사 | ${it.n || '미정'}`}${it.resv ? ' | 예약된 칸이라 바꾸지 마' : ''}`; }).join('\n');
   const sel = ui.fix.sel.map(k => (k === 'all' ? '전체 분위기(필요한 칸을 골라 바꿔도 됨)' : 'key=' + k)).join(', ');
   const prompt = `너는 결정장애 커플을 돕는 데이트 플래너야. 아래 데이트 계획에서 두 사람이 마음에 안 든다고 고른 칸만 새로 바꿔줘. 고르지 않은 칸은 바꾸지 마.
 
@@ -890,7 +943,7 @@ JSON으로만 답해:
     const items = clone(pl.items); let n = 0;
     for (const ch of res.changes) {
       const k = String((ch && ch.key) || ''), it = items[k], t = String((ch && ch.t) || '').slice(0, 60);
-      if (!it || !t) continue;
+      if (!it || !t || it.resv) continue;
       if (it.type === 'act') items[k] = { type: 'act', place: it.place, t, d: String(ch.d || '').slice(0, 220), c: String(ch.c || '').slice(0, 40) };
       else if (it.n) items[k] = { type: 'meal', meal: it.meal, n: t, why: String(ch.d || '').slice(0, 120), by: 'ai', at: Date.now() };
       else continue;
@@ -1374,6 +1427,8 @@ const acts = {
   undoTrip: () => { const t = curTrip(); if (t && t.prev) { const { id, ...rest } = t; saveTrip(t.id, { ...rest, plan: t.prev, prev: null }); } },
   copyCode: () => copy(S.code || ''), copyInvite: () => copy(inviteText()),
   claim: b => confirm2(b, '나 맞아요? 한 번 더 누르기', () => joinSpace($('#bJoin'), b.dataset.id)),
+  resvAdd: () => { const s = su(); if (s.resv.length >= 8) { toast('예약은 8곳까지예요'); return; } s.resv.push({ kind: 'meal', name: '', area: '', date: s.start, time: '', outDate: '', outTime: '', mood: '' }); renderSetup(); },
+  resvDel: b => { const s = su(); s.resv.splice(+b.dataset.i, 1); renderSetup(); },
   closeEye, eyeReset: () => { ui.eye = { d: -1, c: -1 }; saveEyes(null); eyeView(); toast('처음 그림으로 돌아갔어요'); },
   eyeMix: () => { ['d', 'c'].forEach(k => { ui.eye[k] = ui.eye[k] < 0 ? Math.floor(Math.random() * 8) : (ui.eye[k] + 1 + Math.floor(Math.random() * 7)) % 8; }); eyeView(); },
   eyeSave: () => { saveEyes(ui.eye.d < 0 && ui.eye.c < 0 ? null : { d: ui.eye.d, c: ui.eye.c }); closeEye(); toast('눈을 바꿨어요'); },
@@ -1404,6 +1459,77 @@ $('#history').addEventListener('toggle', e => { if (e.target.open && e.target.da
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 $('#themeModal').addEventListener('click', e => { if (e.target.id === 'themeModal') closeTheme(); });
 $('#themeQ').addEventListener('input', renderThemeGrid);
+
+/* ---------- 예약해둔 곳 ---------- */
+const KINDS = { meal: '식사', hotel: '호텔', other: '그 밖' };
+function renderResv() {
+  const s = su(), box = $('#resvList'); if (!box) return;
+  $('#resvCnt').textContent = s.resv.length ? `· ${s.resv.length}곳` : '';
+  box.innerHTML = s.resv.map((r, i) => `<div class="rc" data-i="${i}">
+    <div class="rc1"><select data-rf="kind" aria-label="종류">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}"${r.kind === k ? ' selected' : ''}>${v}</option>`).join('')}</select><input data-rf="name" value="${esc(r.name || '')}" placeholder="장소 이름" maxlength="40"><button class="x" data-act="resvDel" data-i="${i}" aria-label="예약 빼기">×</button></div>
+    <div class="rc2"><input type="date" data-rf="date" value="${esc(r.date || '')}" aria-label="날짜"><input type="time" data-rf="time" value="${esc(r.time || '')}" aria-label="${r.kind === 'hotel' ? '체크인 시간' : '시간'}"><input data-rf="area" value="${esc(r.area || '')}" placeholder="지역(예: 성수)" maxlength="30"></div>
+    ${r.kind === 'hotel' ? `<div class="rc2"><span class="small">체크아웃</span><input type="date" data-rf="outDate" value="${esc(r.outDate || '')}" aria-label="체크아웃 날짜"><input type="time" data-rf="outTime" value="${esc(r.outTime || '')}" aria-label="체크아웃 시간"></div>` : ''}
+    ${!resvOk(r) ? '<p class="small rw">장소 이름·날짜·시간이 있어야 시간표에 들어가요</p>' : ''}</div>`).join('');
+}
+function resvPrompt(text, nImg) {
+  return `너는 예약 정보를 읽어 정리하는 도우미야. ${nImg ? `첨부한 예약 캡처 ${nImg}장` : ''}${nImg && text ? '과 ' : ''}${text ? `아래 글` : ''}에서 데이트 예약 정보를 뽑아줘.
+오늘은 ${ymd()}이야. 연도가 없으면 오늘 이후 가장 가까운 날짜로 해. 사람 이름·전화번호·예약번호·결제 정보는 절대 쓰지 마.
+
+${text ? `[글]\n${text}\n` : ''}
+[뽑을 것] 예약마다
+- kind: 식당·카페·술집 식사 예약이면 "meal", 호텔·숙소면 "hotel", 그 밖(공연·전시·체험·클래스 등)이면 "other"
+- name: 장소 이름(짧게)
+- area: 지역(동네/구 이름, 예: 성수, 여의도). 모르면 ""
+- date: YYYY-MM-DD, time: HH:MM (24시간). 호텔이면 체크인 날짜·시간
+- outDate, outTime: 호텔 체크아웃(없으면 ""), 호텔이 아니면 ""
+- mood: 분위기가 잔잔하면 "calm", 활동적이면 "active", 기념일·특별한 자리면 "special"
+
+읽을 수 없는 값은 지어내지 말고 ""로 둬. JSON으로만 답해:
+{"resv":[{"kind":"meal","name":"...","area":"...","date":"2026-12-25","time":"19:00","outDate":"","outTime":"","mood":"special"}]}`;
+}
+function cleanResv(v) {
+  const tm = x => { const m = /^(\d{1,2}):(\d{2})/.exec(String(x || '')); return m ? String(m[1]).padStart(2, '0') + ':' + m[2] : ''; }, dt = x => (/^\d{4}-\d\d-\d\d$/.test(String(x || '')) ? String(x) : '');
+  return { kind: KINDS[v.kind] ? v.kind : 'other', name: String(v.name || '').slice(0, 40), area: String(v.area || '').slice(0, 30), date: dt(v.date), time: tm(v.time), outDate: dt(v.outDate), outTime: tm(v.outTime), mood: MOODS[v.mood] ? v.mood : '' };
+}
+function imgToPart(file) {
+  return new Promise((ok, no) => {
+    const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const sc = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * sc); c.height = Math.round(im.height * sc); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok({ mimeType: 'image/jpeg', data: c.toDataURL('image/jpeg', .82).split(',')[1] }); };
+    im.onerror = () => { URL.revokeObjectURL(u); no(); };
+    im.src = u;
+  });
+}
+ui.resvImgs = [];
+$('#resvFile').addEventListener('change', async e => {
+  const fs = [...e.target.files].slice(0, 3); e.target.value = '';
+  try { ui.resvImgs = (await Promise.all(fs.map(imgToPart))).slice(0, 3); } catch (x) { ui.resvImgs = []; $('#resvImgNote').textContent = '사진을 불러오지 못했어요.'; return; }
+  $('#resvImgNote').textContent = ui.resvImgs.length ? `캡처 ${ui.resvImgs.length}장을 올렸어요. “읽어서 반영하기”를 눌러요.` : '';
+});
+async function readResv(btn) {
+  const st = $('#resvStatus'), text = $('#resvText').value.trim().slice(0, 600), imgs = ui.resvImgs || [], s = su();
+  if (!text && !imgs.length) { st.textContent = '글을 적거나 캡처를 올려 주세요.'; return; }
+  if (s.resv.length >= 8) { st.textContent = '예약은 8곳까지 넣을 수 있어요.'; return; }
+  if (!S.st.hasAI) { st.textContent = aiErr({ code: 'noai' }); return; }
+  if (aiCtl) return;
+  busy(btn, true, '읽는 중…');
+  try {
+    const res = await askAI(resvPrompt(text, imgs.length), st, $('#bPlanStop'), imgs);
+    const list = res && Array.isArray(res.resv) ? res.resv.map(cleanResv).filter(r => r.name) : null;
+    if (!list || !list.length) { st.textContent = '예약 정보를 찾지 못했어요. 글로 적어서 다시 해 보거나 직접 추가해 주세요.'; return; }
+    s.resv.push(...list.slice(0, 8 - s.resv.length));
+    $('#resvText').value = ''; ui.resvImgs = []; $('#resvImgNote').textContent = '';
+    fitResv(); renderSetup(); st.textContent = '';
+    toast(`${list.length}곳을 읽어 왔어요. 맞는지 확인해 주세요`);
+  } catch (e) { st.textContent = aiErr(e); }
+  finally { busy(btn, false); }
+}
+$('#bResvRead').addEventListener('click', e => readResv(e.currentTarget));
+$('#resvList').addEventListener('change', e => {
+  const f = e.target.dataset.rf, i = +e.target.closest('.rc').dataset.i, r = su().resv[i]; if (!f || !r) return;
+  r[f] = f === 'name' || f === 'area' ? e.target.value.trim() : e.target.value;
+  fitResv(); renderSetup();
+});
+$('#plSel').addEventListener('change', e => { const s = su(); s.place = e.target.value || null; s.pl = {}; renderSetup(); });
 
 // ---- 눈 바꾸기 이스터에그 ----
 ui.eye = { ...DEF };

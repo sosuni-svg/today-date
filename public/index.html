@@ -72,12 +72,20 @@
       <button class="ghost sm" id="bWx" aria-pressed="true">날씨 반영 켜짐</button>
     </div>
     <div class="occ" id="occBox" hidden><span><b id="occName"></b> 데이트로 특별하게 짜요</span><button class="stop" id="bOccOff">그냥 데이트로</button></div>
+    <details class="resv" id="resvBox">
+      <summary>예약해둔 곳이 있어요 <span class="small" id="resvCnt"></span></summary>
+      <p class="small">예약 캡처를 올리거나 적어 주면 시간표에 고정하고, 나머지를 그 주변으로 짜요. 캡처는 읽는 데만 쓰고 저장하지 않아요.</p>
+      <textarea id="resvText" rows="3" maxlength="600" placeholder="예) 12/25 저녁 7시 성수 ○○식당 / 12/25 호텔 체크인 3시 여의도 ○○호텔, 12/26 체크아웃 11시"></textarea>
+      <div class="resvAct"><label class="ghost sm filebtn" for="resvFile">캡처 올리기</label><input type="file" id="resvFile" accept="image/*" multiple hidden><button class="ghost sm" id="bResvRead">읽어서 반영하기</button><button class="ghost sm" data-act="resvAdd">직접 추가</button></div>
+      <p class="small" id="resvImgNote"></p><p class="aistat" id="resvStatus" aria-live="polite"></p>
+      <div id="resvList"></div>
+    </details>
     <p class="guide" id="ttGuide">같이 있을 시작 칸을 눌러요</p>
     <div class="track" id="track"></div>
     <p class="small">밤 칸에는 늦게까지 하는 곳이나 집에서 할 수 있는 것만 넣어요. 둘째 날부터는 <b>늦잠</b>을 눌러 일어날 칸을 고를 수 있어요.</p>
 
     <p class="lab">어디서 놀아요? <button type="button" class="plEdit" id="bPlEdit" data-act="plEdit" aria-pressed="false">하나씩 눌러서 수정하기</button></p>
-    <div class="chips plchips"><button data-set="setup.place" data-v="out">밖에서</button><button data-set="setup.place" data-v="home">집에서</button><button data-set="setup.place" data-v="unk">아직 몰라</button></div>
+    <div class="selw plsel"><select id="plSel" aria-label="어디서 놀아요"><option value="">골라요</option><option value="out">밖에서</option><option value="home">집에서</option><option value="hotel">호캉스</option><option value="unk">아직 몰라</option></select></div>
     <p class="guide sm" id="plGuide" hidden></p>
 
     <div id="prefs"></div>
