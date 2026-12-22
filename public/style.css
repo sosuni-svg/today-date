@@ -523,3 +523,15 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 
 /* 홈 화면 정리: 작은 부제, 밑줄 제거 */
 .homeSub { font-size: 14px; line-height: 1.5; margin: 6px 0 2px 4px; color: var(--mute); font-weight: 400; }
+
+/* 홈 캐릭터 쓰다듬기 */
+.pairWrap { position: relative; width: min(290px, 78%); margin: 0 auto 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.pairWrap .homePair { width: 100%; margin: 0; display: block; pointer-events: none; }
+.pairWrap:active .homePair { transform: scale(.985); transition: transform .1s; }
+.tapBadge { position: absolute; right: -8px; top: -12px; width: 46px; height: 42px; display: grid; place-items: center; pointer-events: none; }
+.tapBadge svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(255,255,255,.28); stroke: rgba(255,255,255,.55); stroke-width: .8; }
+.tapBadge b { position: relative; font-size: 13px; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.35); margin-top: -2px; }
+.tapFloat { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; animation: tapUp 1s ease-out forwards; }
+.tapFloat svg { width: 100%; height: 100%; fill: rgba(255,255,255,.55); stroke: rgba(255,255,255,.85); stroke-width: .8; }
+@keyframes tapUp { 0% { opacity: 0; transform: translateY(0) scale(.6); } 15% { opacity: 1; } 60% { transform: translate(6px,-36px) scale(1.1); } 100% { opacity: 0; transform: translate(-4px,-70px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tapFloat { animation-duration: .01s; } }

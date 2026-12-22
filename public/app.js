@@ -1317,7 +1317,30 @@ function upcoming() {
   for (const a of c.anniv || []) if (a && a.md) out.push({ n: a.n, d: nextMD(a.md) });
   return out.map(x => ({ ...x, left: diffDays(today, x.d) })).sort((a, b) => a.left - b.left);
 }
+/* 홈 캐릭터 쓰다듬기: 둘이 누른 횟수 합계 (사람별로 나눠 저장해서 동시에 눌러도 안 겹쳐요) */
+function tapTotal() {
+  const t = (S.couple && S.couple.taps) || {}, me = Math.max(t[S.uid] || 0, S.myTap || 0);
+  return Object.entries(t).reduce((s, [k, v]) => s + (k === S.uid ? 0 : (+v || 0)), 0) + me;
+}
+function renderTaps() { const el = $('#tapN'); if (el) el.textContent = tapTotal().toLocaleString('ko-KR'); }
+function flushTap() {
+  S.tapT = null; if (!S.code || !S.uid) return;
+  w(() => S.st.update(CP(), { ['taps.' + S.uid]: S.myTap }));
+}
+function onPairTap(e) {
+  if (!S.code || !S.uid) return;
+  const box = $('#pairTap'), r = box.getBoundingClientRect();
+  const t = (S.couple && S.couple.taps) || {};
+  S.myTap = Math.max(t[S.uid] || 0, S.myTap || 0) + 1;
+  renderTaps();
+  const x = (e.clientX || r.left + r.width / 2) - r.left, y = (e.clientY || r.top + r.height / 2) - r.top;
+  const hh = document.createElement('i'); hh.className = 'tapFloat'; hh.style.left = x + 'px'; hh.style.top = y + 'px';
+  hh.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3 4.5 6.6 4.5c2 0 3.6 1.1 5.4 3.2 1.8-2.1 3.4-3.2 5.4-3.2 3.6 0 5.7 3.5 4.2 7.1C19.500 16.400 12 21 12 21z"/></svg>';
+  box.append(hh); setTimeout(() => hh.remove(), 1000);
+  clearTimeout(S.tapT); S.tapT = setTimeout(flushTap, 700);
+}
 function renderHome() {
+  renderTaps();
   const el = $('#homeDday'); if (!el || !S.code) return;
   const c = S.couple || {}, mine = new Set((c.anniv || []).map(a => a && a.n)), list = upcoming().filter(x => x.left <= 14 || mine.has(x.n) || x.n === '사귄 날').slice(0, 3);
   if (!c.since && !list.length) { el.innerHTML = '<button class="ddEmpty" data-act="goAnniv">사귄 날을 넣으면 D-day를 세어 줄게요</button>'; return; }
@@ -1667,6 +1690,8 @@ $('#fontBox').addEventListener('toggle', renderFonts);
 try { const e = JSON.parse(lsGet('eyes') || 'null'); if (e) setEyes(e); } catch (e) {}
 refreshEyeIcon();
 $('#bEye').addEventListener('click', openEye);
+$('#pairTap').addEventListener('click', onPairTap);
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.tapT) { clearTimeout(S.tapT); flushTap(); } });
 $('#eyeModal').addEventListener('click', e => { if (e.target.id === 'eyeModal') closeEye(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTheme(); closeEye(); closeModal(); if (!$('#a2hs').hidden) byId.bA2Close(); } });
 
