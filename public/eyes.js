@@ -116,3 +116,24 @@ export async function composeHappy(who, st) {
   return cv.toDataURL('image/png');
 }
 export const PAIR_SRC = 'img/pair.webp';
+
+// 쓰다듬기용: 강아지·고양이 한 마리씩 (800x800). 눈 위치(x,y), 기울기(r), 크기(s)는 원래 눈 기준
+const PET = { dog: { x: 438, y: 408, r: -.18, s: .739, d: 0, orig: 0 }, cat: { x: 335, y: 419, r: .195, s: .778, d: 1, orig: 7 } };
+export async function petImage(who, st, happy) {
+  const P = PET[who], custom = who === 'dog' ? st.d : st.c;
+  if (!happy && custom < 0) return `img/pet-${who}.webp`;
+  const base = await load(`img/pet-${who}-eyeless.webp`);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 800;
+  const c = cv.getContext('2d'); c.drawImage(base, 0, 0, 800, 800);
+  const t = document.createElement('canvas'); t.width = t.height = 800;
+  const g = t.getContext('2d');
+  g.save(); g.translate(P.x, P.y); g.rotate(P.r); g.scale(P.s, P.s);
+  if (happy) {
+    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = who === 'dog' ? '#fff' : '#111117'; g.lineWidth = 17;
+    for (const side of [-1, 1]) { g.save(); g.translate(side * 122, 6); g.stroke(new Path2D('M-56 16 Q0 -44 56 16')); g.restore(); }
+  } else eyes(g, P.d, custom);
+  g.restore();
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(base, 0, 0, 800, 800);
+  c.drawImage(t, 0, 0);
+  return cv.toDataURL('image/png');
+}

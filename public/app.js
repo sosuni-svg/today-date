@@ -1,6 +1,6 @@
 // 오늘 뭐하지? — 화면과 동작
 import { connect } from './store.js';
-import { composeHappy, compose as composeEyes, NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
+import { petImage, NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
 import { planOutDay, costKRW, BIG, outAct } from './dayplan.js';
 import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
@@ -1992,8 +1992,7 @@ async function petBuildImgs() {
   const st = eyeCur(), key = `${st.d}/${st.c}`;
   if (pet.key === key && pet.urls.dog) return;
   pet.key = key;
-  const custom = st.d >= 0 || st.c >= 0;
-  pet.urls = { normal: custom ? await composeEyes('pair', st) : 'img/pair.webp', dog: await composeHappy('dog', st), cat: await composeHappy('cat', st) };
+  pet.urls = { dogN: await petImage('dog', st, false), catN: await petImage('cat', st, false), dogH: await petImage('dog', st, true), catH: await petImage('cat', st, true) };
 }
 function petSyncUi() {
   $$('[data-pet-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petMode === pet.mode)));
@@ -2004,7 +2003,7 @@ function petSyncUi() {
   $('#petN').textContent = pet.n;
   if (pet.mode === 'photo') petRenderSvg(); else $('#petStage').querySelectorAll('.ph').forEach(x => x.remove());
 }
-async function petShowNormal() { await petBuildImgs(); if (pet.mode === 'pair') $('#petImg').src = pet.urls.normal; }
+async function petShowNormal() { await petBuildImgs(); if (pet.mode === 'pair') { $('#petImg').src = pet.urls[pet.who === 'dog' ? 'dogN' : 'catN']; $('#petImg').dataset.h = ''; } }
 function petHeart(x, y) {
   const st = $('#petStage'), r = st.getBoundingClientRect(), h = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   h.setAttribute('viewBox', '0 0 24 24'); h.setAttribute('class', 'petHeart'); h.style.left = (x - r.left + (Math.random() * 24 - 12)) + 'px'; h.style.top = (y - r.top - 10) + 'px';
@@ -2021,10 +2020,10 @@ function petMove(e) {
     if (pet.cnt > 180) { pet.cnt = 0; pet.n++; $('#petN').textContent = pet.n; lsSet('petN', String(pet.n)); }
   }
   pet.last = { x: e.clientX, y: e.clientY };
-  if (pet.mode === 'pair' && pet.urls[pet.who] && $('#petImg').dataset.h !== '1') { $('#petImg').src = pet.urls[pet.who]; $('#petImg').dataset.h = '1'; }
+  if (pet.mode === 'pair' && pet.urls.dogH && $('#petImg').dataset.h !== '1') { $('#petImg').src = pet.urls[pet.who === 'dog' ? 'dogH' : 'catH']; $('#petImg').dataset.h = '1'; }
   clearTimeout(pet.t); pet.t = setTimeout(petRest, 900);
 }
-function petRest() { const tgt = pet.mode === 'pair' ? $('#petImg') : $('#petSvg'); tgt.style.transform = ''; if (pet.mode === 'pair' && pet.urls.normal) { $('#petImg').src = pet.urls.normal; $('#petImg').dataset.h = ''; } }
+function petRest() { const tgt = pet.mode === 'pair' ? $('#petImg') : $('#petSvg'); tgt.style.transform = ''; if (pet.mode === 'pair' && pet.urls.dogN) { $('#petImg').src = pet.urls[pet.who === 'dog' ? 'dogN' : 'catN']; $('#petImg').dataset.h = ''; } }
 async function initPet() {
   if (!pet.ready) {
     pet.ready = true;
@@ -2039,7 +2038,7 @@ async function initPet() {
     $('#t-pet').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.petMode) { pet.mode = b.dataset.petMode; petSyncUi(); petShowNormal(); }
-      else if (b.dataset.petWho) { pet.who = b.dataset.petWho; petSyncUi(); }
+      else if (b.dataset.petWho) { pet.who = b.dataset.petWho; petSyncUi(); petShowNormal(); }
       else if (b.dataset.petFrame) { pet.frame = b.dataset.petFrame; petSyncUi(); }
       else if (b.id === 'bPetPick') $('#petFile').click();
     });
