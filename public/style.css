@@ -7,7 +7,7 @@
   --mute: light-dark(#6f6878, #b5aec0);
   --lav: light-dark(#1f1c24, #f1eff4);      /* 채운 버튼·선택 = 먹색 */
   --lavd: light-dark(#000000, #cfc8dc);
-  --homec: light-dark(#bfe9da, #2f6b57); --homeon: light-dark(#10382c, #e6fff5); --unkc: light-dark(#d9d7df, #4a4756);
+  --homec: light-dark(#d9ebe4, #3d5c52); --homeon: light-dark(#1d3a31, #e9f6f1); --unkc: light-dark(#d9d7df, #4a4756);
   --lavs: light-dark(#ebe6f8, #39334a);     /* 연라벤더 */
   --onlav: light-dark(#ffffff, #19181d);
   --sky: light-dark(#f4f1fb, #2b2836);      /* 더 연한 라벤더 */
