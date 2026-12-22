@@ -5,6 +5,7 @@ import { dailyWeather } from './weather.js';
 import { planOutDay, costKRW, BIG, outAct } from './dayplan.js';
 import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
 import { CFOOD } from './foods.js';
+import { Q_GENERAL, Q_BALANCE, PENALTY_DEFAULT } from './qcards.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
 /* ---------- 도우미 ---------- */
@@ -64,7 +65,7 @@ const slotLabel = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].label}`;
 const slotShort = p => tr(`${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`);
 
 /* ---------- 상태 ---------- */
-const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], letters: [], costs: [], wx: null, subs: [], planInit: false };
+const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], letters: [], qc: [], costs: [], wx: null, subs: [], planInit: false };
 function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, pl: {}, editPl: false, resv: [], prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
 const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
@@ -99,7 +100,7 @@ function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' || t === 'invite' || t === 'pet' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' || t === 'invite' || t === 'pet' || t === 'qcard' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -199,12 +200,13 @@ function subscribe() {
   S.subs.push(st.watchList(CP() + '/briefs', l => { S.briefs = l; renderHistory(); renderLedger(); }, err, 60));
   S.subs.push(st.watchList(CP() + '/wish', l => { S.wish = l; renderWish(); }, err, 150));
   S.subs.push(st.watchList(CP() + '/letters', l => { S.letters = l; renderMail(); }, err, 20));
+  S.subs.push(st.watchList(CP() + '/qcard', l => { S.qc = l; renderQ(); }, err, 300));
   S.subs.push(st.watchList(CP() + '/costs', l => { S.costs = l; renderCosts(); renderLedger(); }, err, 500));
 }
 function enterApp() { lsSet('tdd_code', S.code); showStage('app'); S.pushChecked = false; subscribe(); renderAll(); setTab(ui.tab || 'home'); }
 function leaveLocal(msg) {
   unsubAll(); lsSet('tdd_code', null);
-  S.code = null; S.couple = null; S.plan = null; S.trips = []; S.briefs = []; S.wish = []; S.letters = []; S.costs = [];
+  S.code = null; S.couple = null; S.plan = null; S.trips = []; S.briefs = []; S.wish = []; S.letters = []; S.qc = []; S.costs = [];
   renderHeader(); showStage('start'); startMsg(msg);
 }
 function inviteText() { return `오늘 뭐하지? 우리 둘만의 공간에 들어와요!\n${location.origin + location.pathname}\n초대코드: ${S.code}`; }
@@ -1538,6 +1540,7 @@ function setWishTab(k) {
   $('#wishP-act').hidden = k !== 'act'; $('#wishP-food').hidden = k !== 'food';
 }
 function goFromHome(go) {
+  if (go === 'qcard') { setTab('qcard'); qOpen(); return; }
   if (go === 'pet') { setTab('pet'); initPet(); return; }
   if (go === 'invite') { setTab('invite'); initInvite(); return; }
   if (go === 'croul') { setTab('croul'); renderCroul(); return; }
@@ -1545,6 +1548,76 @@ function goFromHome(go) {
   if (go === 'plan') { ui.showSetup = true; setTab('date'); renderPlanView(); return; }
   if (go === 'brief') ui.bv = 'brief';
   setTab(go);
+}
+
+
+/* ---------- 질문 카드 ---------- */
+const qUi = { cur: null, flip: false, pen: null, seen: null };
+const qCard = id => id[0] === 'q' ? { id, kind: 'q', t: Q_GENERAL[+id.slice(1)] } : { id, kind: 'b', o: Q_BALANCE[+id.slice(1)] };
+const qTotal = () => Q_GENERAL.length + Q_BALANCE.length;
+const qDrawn = () => S.qc.filter(x => x.kind === 'c');
+const qPens = () => S.qc.filter(x => x.kind === 'p');
+function delQc(id) { S.qc = S.qc.filter(x => x.id !== id); renderQ(); return w(() => S.st.del(CP() + '/qcard/' + id)); }
+function qOpen() { const l = qDrawn(); qUi.seen = l.length ? Math.max(...l.map(x => x.createdAt || 0)) : 0; qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
+function qDraw() {
+  const used = new Set(qDrawn().map(x => x.id)), pool = [];
+  Q_GENERAL.forEach((_, i) => { if (!used.has('q' + i)) pool.push('q' + i); });
+  Q_BALANCE.forEach((_, i) => { if (!used.has('b' + i)) pool.push('b' + i); });
+  if (!pool.length) { toast('카드를 다 뽑았어요! 처음부터 다시 할 수 있어요'); return; }
+  const id = pool[Math.floor(Math.random() * pool.length)], d = { kind: 'c', by: S.uid, createdAt: Date.now(), ans: {} };
+  qUi.cur = id; qUi.flip = true; qUi.pen = null; qUi.seen = d.createdAt;
+  S.qc = upsert('qc', id, d); renderQ();
+  w(() => S.st.set(CP() + '/qcard/' + id, d));
+}
+function qAnswer(v) {
+  const x = qDrawn().find(c => c.id === qUi.cur); if (!x) return;
+  x.ans = { ...(x.ans || {}), [S.uid]: v }; renderQ();
+  w(() => S.st.update(CP() + '/qcard/' + x.id, { ['ans.' + S.uid]: v }));
+}
+function qNext() { qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
+function qPenDraw() {
+  const mine = qPens().map(x => x.t), all = [...PENALTY_DEFAULT, ...mine];
+  let t = all[Math.floor(Math.random() * all.length)];
+  if (all.length > 1) while (t === qUi.pen) t = all[Math.floor(Math.random() * all.length)];
+  qUi.pen = t; renderQ();
+}
+function qPenAdd() {
+  const inp = $('#qPenIn'), t = inp.value.trim().slice(0, 40); if (!t) return;
+  if (qPens().some(x => x.t === t) || PENALTY_DEFAULT.includes(t)) { toast('이미 있는 벌칙이에요'); return; }
+  inp.value = ''; const id = 'p' + Date.now().toString(36), d = { kind: 'p', t, createdAt: Date.now() };
+  S.qc = upsert('qc', id, d); renderQ(); w(() => S.st.set(CP() + '/qcard/' + id, d));
+}
+function qReset() {
+  const del = qDrawn(); S.qc = S.qc.filter(x => x.kind !== 'c'); qUi.cur = null; qUi.flip = false; qUi.pen = null; qUi.seen = 0; renderQ();
+  w(() => Promise.all(del.map(x => S.st.del(CP() + '/qcard/' + x.id)))); toast('카드를 처음부터 다시 뽑을 수 있어요');
+}
+function renderQ() {
+  if (!$('#t-qcard')) return;
+  const drawn = qDrawn(), n = drawn.length, tot = qTotal();
+  // 짝꿍이 새 카드를 뽑으면 내 화면에도 바로 보여줘요
+  const latest = drawn.slice().sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0))[0];
+  if (latest && qUi.seen != null && (latest.createdAt || 0) > qUi.seen && latest.by !== S.uid) { qUi.cur = latest.id; qUi.flip = true; qUi.pen = null; qUi.seen = latest.createdAt; }
+  if (qUi.cur && !drawn.some(x => x.id === qUi.cur)) { qUi.cur = null; qUi.flip = false; }
+  $('#qCount').textContent = `뽑은 카드 ${n} / ${tot}`;
+  $('#qBar').style.width = Math.round(n / tot * 100) + '%';
+  const deck = $('#qDeck'), x = qUi.cur && drawn.find(c => c.id === qUi.cur), c = x && qCard(x.id);
+  deck.classList.toggle('flip', !!c); deck.disabled = !!c;
+  $('#qFront').innerHTML = c ? `<span class="qTag ${c.kind}">${c.kind === 'q' ? '질문' : '밸런스게임'}</span>` + (c.kind === 'q' ? `<p class="qTxt">${esc(c.t)}</p>` : `<p class="qTxt sm">둘 중 하나만 고른다면?</p><div class="qAB"><b>A</b><span>${esc(c.o[0])}</span><i>VS</i><b>B</b><span>${esc(c.o[1])}</span></div>`) : '';
+  const bal = c && c.kind === 'b', ans = (x && x.ans) || {}, pid = partnerId(), mine = ans[S.uid], theirs = pid ? ans[pid] : null;
+  $('#qPick').hidden = !bal;
+  if (bal) {
+    $$('#qPick button').forEach(b => b.setAttribute('aria-pressed', String(mine === b.dataset.v)));
+    
+    $('#qPickInfo').textContent = !mine ? '골라 보세요. 둘 다 고르면 서로의 선택이 보여요'
+      : !pid ? `내 선택은 ${mine}!`
+      : theirs ? (mine === theirs ? `둘 다 ${mine}! 통했어요` : `나는 ${mine}, ${nickOf(pid)}님은 ${theirs}. 달랐어요`) : `내 선택은 ${mine}. ${nickOf(pid)}님을 기다리는 중…`;
+  }
+  $('#qAct').hidden = !c;
+  $('#qPenBox').hidden = !qUi.pen; if (qUi.pen) $('#qPenTxt').textContent = qUi.pen;
+  $('#bQDraw').textContent = n >= tot ? '카드를 다 뽑았어요' : (c ? '' : '카드 뽑기');
+  $('#bQDraw').hidden = !!c; $('#bQDraw').disabled = n >= tot;
+  const pens = qPens();
+  $('#qPenList').innerHTML = pens.map(p => `<span class="qPenChip">${esc(p.t)}<button data-act="qPenDel" data-id="${esc(p.id)}" aria-label="벌칙 지우기">×</button></span>`).join('') || '<span class="qMute">아직 없어요</span>';
 }
 
 /* ---------- 이벤트 ---------- */
@@ -1586,6 +1659,8 @@ async function changeLang(l) {
   if (LANG_COUNTRIES[l].length > 1 && $('#a2hs').hidden) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
 }
 const acts = {
+  qDraw: qDraw, qA: () => qAnswer('A'), qB: () => qAnswer('B'), qNext: qNext, qPen: qPenDraw, qPenClose: () => { qUi.pen = null; renderQ(); },
+  qPenAdd: qPenAdd, qPenDel: b => delQc(b.dataset.id), qReset: b => confirm2(b, '정말 처음부터?', qReset),
   cDel: b => { if (cSpinning) return; cItems.splice(+b.dataset.i, 1); cSave(); $('#cResult').innerHTML = ''; renderCroul(); },
   cClear: b => confirm2(b, '전부 지울까요?', () => { if (cSpinning) return; cItems = []; cSave(); $('#cResult').innerHTML = ''; renderCroul(); }),
   wishTab: b => setWishTab(b.dataset.v),

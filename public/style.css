@@ -686,3 +686,43 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .petFeat button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 #petCv { width: 96%; height: 96%; touch-action: none; pointer-events: none; }
 .petStage.cheek { cursor: grab; }
+
+/* 질문 카드 */
+.qCnt { margin: 10px 0 6px; font: 400 18px/1 var(--hd); }
+.qBarW { height: 10px; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; background: var(--card); }
+.qBar { height: 100%; width: 0; background: var(--lav); transition: width .4s; }
+.qDeck { position: relative; display: block; width: 100%; aspect-ratio: 4/3.3; margin: 18px 0 10px; perspective: 1100px; }
+.qFace { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 22px; border: 3px solid var(--ink); border-radius: var(--sk); backface-visibility: hidden; transition: transform .6s cubic-bezier(.4,.1,.2,1); text-align: center; }
+.qBack { background: var(--lavs) var(--grain); }
+.qBack svg { width: 64px; height: 64px; }
+.qBack em { font: normal 400 20px/1 var(--hd); }
+.qFront { background: var(--card); transform: rotateY(180deg); }
+.qDeck.flip .qBack { transform: rotateY(-180deg); }
+.qDeck.flip .qFront { transform: rotateY(0); }
+.qDeck:disabled { opacity: 1; cursor: default; }
+.qTag { font: 400 16px/1 var(--hd); padding: 6px 12px; border: 2px solid var(--ink); border-radius: var(--sk3); background: var(--lavs); }
+.qTag.b { background: var(--sky); }
+.qTxt { margin: 6px 0 0; font: 400 26px/1.4 var(--hd); word-break: keep-all; }
+.qTxt.sm { font-size: 19px; color: var(--mute); }
+.qAB { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; width: 100%; text-align: left; }
+.qAB b { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--ink); border-radius: 50%; font: 400 17px/1 var(--hd); }
+.qAB span { font: 400 21px/1.3 var(--hd); word-break: keep-all; }
+.qAB i { grid-column: 1 / -1; text-align: center; font: normal 400 15px/1 var(--hd); color: var(--mute); }
+.qPick { margin-top: 6px; }
+.qPickBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qPickBtns button { min-height: 52px; border: 2.5px solid var(--ink); border-radius: var(--sk2); background: var(--card); font: 400 20px/1.2 var(--hd); }
+.qPickBtns button[aria-pressed=true] { background: var(--lav); color: var(--onlav); }
+.qPickInfo { margin: 8px 0 0; text-align: center; color: var(--mute); font-size: 14px; }
+.qAct { display: grid; gap: 10px; margin-top: 14px; }
+.qAct .big { margin: 0; }
+.qPenBox { margin-top: 14px; padding: 16px; text-align: center; border: 3px dashed var(--ink); border-radius: var(--sk); background: var(--sky); }
+.qPenBox b { font: 400 18px/1 var(--hd); }
+.qPenBox p { margin: 8px 0 12px; font: 400 24px/1.4 var(--hd); word-break: keep-all; }
+.qPenSet { margin-top: 26px; }
+.qH { margin: 0 0 8px; font: 400 19px/1 var(--hd); }
+.qPenIn { display: flex; gap: 8px; }
+.qPenIn input { flex: 1; min-height: 46px; padding: 8px 12px; border: 2.5px solid var(--ink); border-radius: var(--sk3); background: var(--card); }
+.qPenList { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.qPenChip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 12px; border: 2px solid var(--ink); border-radius: var(--sk3); background: var(--card); font-size: 14px; }
+.qPenChip button { width: 28px; height: 28px; font-size: 18px; }
+.qMute { color: var(--mute); font-size: 14px; }
