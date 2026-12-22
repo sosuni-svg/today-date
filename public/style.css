@@ -535,3 +535,9 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .tapFloat svg { width: 100%; height: 100%; fill: rgba(255,255,255,.55); stroke: rgba(255,255,255,.85); stroke-width: .8; }
 @keyframes tapUp { 0% { opacity: 0; transform: translateY(0) scale(.6); } 15% { opacity: 1; } 60% { transform: translate(6px,-36px) scale(1.1); } 100% { opacity: 0; transform: translate(-4px,-70px) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tapFloat { animation-duration: .01s; } }
+
+.pairWrap:active .homePair { transform: none; }
+.pairWrap { transform-origin: 50% 90%; }
+.menu .mbtn svg:first-child { width: 30px; height: 30px; }
+.menu .mbtn svg:last-child { width: 24px; height: 24px; justify-self: end; }
+.menu .mbtn span { text-align: center; }

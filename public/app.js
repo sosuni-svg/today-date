@@ -99,7 +99,7 @@ function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' ? 'content' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -1336,6 +1336,7 @@ function onPairTap(e) {
   const x = (e.clientX || r.left + r.width / 2) - r.left, y = (e.clientY || r.top + r.height / 2) - r.top;
   const hh = document.createElement('i'); hh.className = 'tapFloat'; hh.style.left = x + 'px'; hh.style.top = y + 'px';
   hh.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3 4.5 6.6 4.5c2 0 3.6 1.1 5.4 3.2 1.8-2.1 3.4-3.2 5.4-3.2 3.6 0 5.7 3.5 4.2 7.1C19.500 16.400 12 21 12 21z"/></svg>';
+  box.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93, .9)', offset: .35 }, { transform: 'scale(1.02, 1.03)', offset: .7 }, { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
   box.append(hh); setTimeout(() => hh.remove(), 1000);
   clearTimeout(S.tapT); S.tapT = setTimeout(flushTap, 700);
 }
