@@ -734,10 +734,12 @@ function renderBrief() {
   el.innerHTML = `<p class="kick">${pl.occasion ? esc(pl.occasion) + ' · ' : ''}${pl.startDate ? dateLabel(pl.startDate) : dateLabel(pl.date) + '에 짠 계획'} · ${esc(planRangeText(pl))}</p><div class="hrow"><h2 class="h">${pl.days > 1 && new Set(pl.slots.map(p => P(p).d)).size > 1 ? '우리 데이트 브리핑' : '오늘의 데이트 브리핑'}</h2><img class="mascot tile" src="img/tile-blanket.webp" width="337" height="286" alt=""></div>
     ${lastDay < ymd() ? '<p class="warn">지난 계획이에요. 기록장에 남기고 새로 시작해 보세요.</p>' : ''}
     ${missing ? `<p class="warn">아직 안 정한 식사가 ${missing}끼 있어요. 아래에서 룰렛을 돌려요.</p>` : ''}
+    <div class="briefWin" id="briefWin">
     ${planDaysHtml(pl, 'brief')}
     ${planBudgetHtml(pl)}
     ${pl.note ? `<div class="note"><b>AI 메모</b>${esc(pl.note)}${pl.prev ? ' <button class="stop" data-act="undoFix">되돌리기</button>' : ''}</div>` : ''}
-    <div class="acts"><button class="big" data-act="openFix">마음에 안 들어요</button><button class="ghost" data-act="openRec">기록장에 남기기</button><button class="ghost" data-act="copyBrief">텍스트 복사</button><button class="ghost" data-act="resetPlan">새로 시작</button></div>`;
+    <div class="acts"><button class="big" data-act="openFix">마음에 안 들어요</button><button class="ghost" data-act="openRec">기록장에 남기기</button><button class="ghost" data-act="copyBrief">텍스트 복사</button><button class="ghost" data-act="saveBriefImg">이미지 저장</button><button class="ghost" data-act="resetPlan">새로 시작</button></div>
+    </div>`;
   renderFixSlots();
 }
 function renderFixSlots() {
@@ -1604,6 +1606,7 @@ const acts = {
   wishDel: b => confirm2(b, '지울까요?', () => delWish(b.dataset.id)),
   goAnniv: () => { setTab('us'); $('#annivBox').scrollIntoView({ behavior: smooth(), block: 'start' }); },
   annivPlan, rmAnn: b => rmAnniv(+b.dataset.i),
+  saveBriefImg: () => S.plan && saveBriefImg(S.plan),
   copyBrief: () => S.plan && copy(briefText(S.plan)), undoFix,
   resetPlan: b => confirm2(b, '계획을 지울까요? 한 번 더', () => { ui.fix = { sel: [], why: [] }; $('#fixPanel').hidden = true; ui.showSetup = false; delPlan(); toast('새로 시작해요'); }),
   delBrief: b => confirm2(b, '정말 삭제할까요?', () => delBrief(b.dataset.id)),
@@ -1879,6 +1882,51 @@ function wrapText(c, text, x, y, maxW, lh) {
   let line = '';
   for (const ch of String(text)) { const t = line + ch; if (c.measureText(t).width > maxW && line) { c.fillText(line, x, y); y += lh; line = ch; } else line = t; }
   c.fillText(line, x, y); return y + lh;
+}
+async function shareBlob(blob, name) {
+  const file = new File([blob], name, { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('이미지로 저장했어요');
+}
+async function saveBriefImg(pl) {
+  const W = 1080, PAD = 70, IN = 60, F = "'Stylish','IBM Plex Sans KR',sans-serif", B = "'IBM Plex Sans KR',sans-serif";
+  const byDay = {}; pl.slots.forEach(p => { (byDay[P(p).d] = byDay[P(p).d] || []).push(p); });
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = W;
+  const lines = (txt, font, maxW) => { c.font = font; const out = []; let l = ''; for (const ch of String(txt)) { const t = l + ch; if (c.measureText(t).width > maxW && l) { out.push(l); l = ch; } else l = t; } out.push(l); return out; };
+  const tw = W - (PAD + IN) * 2;
+  const draw = (H) => {
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#f4f1fb'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 6; c.beginPath(); c.roundRect(PAD, PAD, W - PAD * 2, H - PAD * 2, 40); c.fill(); c.stroke();
+    let y = PAD + 100; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.fillText('오늘 뭐하지?', PAD + IN, y); y += 56;
+    c.fillStyle = '#1f1c24'; for (const l of lines(planRangeText(pl), `400 46px ${F}`, tw)) { c.font = `400 46px ${F}`; c.fillText(l, PAD + IN, y); y += 58; }
+    y += 10;
+    for (const [d, ps] of Object.entries(byDay)) {
+      const dt = pl.startDate ? shortD(addDays(pl.startDate, +d)) : '', dc = dayCost(pl, d);
+      c.strokeStyle = '#ddd7e8'; c.lineWidth = 3; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(PAD + IN, y); c.lineTo(W - PAD - IN, y); c.stroke(); c.setLineDash([]); y += 62;
+      c.fillStyle = '#1f1c24'; c.font = `400 44px ${F}`; c.fillText(`${+d + 1}일차`, PAD + IN, y);
+      const meta = [dt, dc ? money(dc) : ''].filter(Boolean).join(' · '); if (meta) { c.font = `400 30px ${F}`; c.fillStyle = '#6a6380'; c.textAlign = 'right'; c.fillText(meta, W - PAD - IN, y); c.textAlign = 'left'; }
+      y += 22;
+      for (const p of ps) {
+        const it = pl.items['s' + p]; if (!it) continue;
+        const name = it.type === 'act' ? it.t + (it.c ? ` (${it.c})` : '') : (it.n || '미정');
+        y += 48; c.fillStyle = '#6a6380'; c.font = `400 30px ${F}`; c.fillText(tr(SLOTS[P(p).i].short), PAD + IN, y);
+        const nl = lines(name, `600 36px ${B}`, tw - 190); c.fillStyle = '#1f1c24'; c.font = `600 36px ${B}`;
+        nl.forEach((l, i) => { c.fillText(l, PAD + IN + 190, y + i * 46); }); y += (nl.length - 1) * 46;
+        if (it.type === 'act' && it.d) { const dl = lines(it.d, `400 30px ${B}`, tw - 190); c.fillStyle = '#6a6380'; c.font = `400 30px ${B}`; dl.forEach(l => { y += 42; c.fillText(l, PAD + IN + 190, y); }); }
+        y += 22;
+      }
+      y += 14;
+    }
+    return y;
+  };
+  cv.height = 4000; const endY = draw(4000), H = endY + 70 + 60;
+  cv.height = H; draw(H);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) { toast('저장하지 못했어요'); return; }
+  await shareBlob(blob, 'date-briefing.png');
 }
 async function saveLetter() {
   const l = ui.ltr; if (!l) return;

@@ -643,3 +643,8 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .ltrActs { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 10px; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .4s 2.2s; background: linear-gradient(transparent, var(--bg) 40%); }
 .ltrView.open .ltrActs { opacity: 1; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .sfStage.go, .sfStage.go * , .ltrView.open .ltrEnv, .ltrView.open .ltrEnv .sfFlap { animation-duration: .01s !important; animation-delay: 0s !important; } .ltrView.open .ltrCard { animation-duration: .01s !important; animation-delay: 0s !important; } }
+
+/* 브리핑 창 */
+.briefWin { border: 2.5px solid var(--ink); border-radius: var(--sk); background: var(--card) var(--grain); padding: 14px 14px 16px; margin: 6px 0 14px; }
+.briefWin > :first-child { margin-top: 0; }
+.briefWin > .acts:last-child { margin-top: 12px; margin-bottom: 0; }
