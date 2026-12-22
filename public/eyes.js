@@ -93,3 +93,26 @@ export async function setEyes(st) {
   document.dispatchEvent(new CustomEvent('eyeschange'));
   if (!obs) { obs = new MutationObserver(() => requestAnimationFrame(applyImgs)); obs.observe(document.body, { childList: true, subtree: true }); }
 }
+
+// 쓰다듬을 때 쓰는 "행복한 눈(^ ^)" 그림 — who: 'dog' | 'cat'. 다른 쪽 눈은 설정한 눈(없으면 원래 눈) 그대로.
+export async function composeHappy(who, st) {
+  const I = IMGS.pair, dogHappy = who === 'dog', other = dogHappy ? st.c : st.d, otherCustom = other >= 0;
+  const base = await load(otherCustom ? I.eyeless : dogHappy ? I.nodog : I.nocat);
+  const cv = document.createElement('canvas'); cv.width = I.w; cv.height = I.h;
+  const c = cv.getContext('2d'); c.drawImage(base, 0, 0, I.w, I.h);
+  const mask = await load(I.dogmask);
+  const put = (isDog, fn) => {
+    const t = I[isDog ? 'dog' : 'cat'];
+    let g = c, tmp = null;
+    if (isDog) { tmp = document.createElement('canvas'); tmp.width = I.w; tmp.height = I.h; g = tmp.getContext('2d'); }
+    g.save(); g.translate(t.x, t.y); g.rotate(t.r); g.scale(t.s, t.s); fn(g); g.restore();
+    if (tmp) { g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0, I.w, I.h); c.drawImage(tmp, 0, 0); }
+  };
+  if (otherCustom) put(!dogHappy, g => eyes(g, dogHappy ? 1 : 0, other));
+  put(dogHappy, g => {
+    g.lineJoin = g.lineCap = 'round'; g.strokeStyle = dogHappy ? '#fff' : '#111117'; g.lineWidth = 17;
+    for (const side of [-1, 1]) { g.save(); g.translate(side * 122, 6); g.stroke(new Path2D('M-56 16 Q0 -44 56 16')); g.restore(); }
+  });
+  return cv.toDataURL('image/png');
+}
+export const PAIR_SRC = 'img/pair.webp';

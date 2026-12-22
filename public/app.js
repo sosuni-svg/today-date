@@ -1,6 +1,6 @@
 // 오늘 뭐하지? — 화면과 동작
 import { connect } from './store.js';
-import { NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
+import { composeHappy, compose as composeEyes, NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
 import { planOutDay, costKRW, BIG, outAct } from './dayplan.js';
 import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
@@ -99,7 +99,7 @@ function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' || t === 'invite' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' || t === 'invite' || t === 'pet' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -1538,6 +1538,7 @@ function setWishTab(k) {
   $('#wishP-act').hidden = k !== 'act'; $('#wishP-food').hidden = k !== 'food';
 }
 function goFromHome(go) {
+  if (go === 'pet') { setTab('pet'); initPet(); return; }
   if (go === 'invite') { setTab('invite'); initInvite(); return; }
   if (go === 'croul') { setTab('croul'); renderCroul(); return; }
   if (go === 'wish') { setTab('wish'); setWishTab('act'); return; }
@@ -1970,4 +1971,83 @@ async function saveLetter() {
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'date-invitation.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast('이미지로 저장했어요');
+}
+
+/* ---------- 짝꿍 쓰다듬기 ---------- */
+const pet = { mode: 'pair', who: 'dog', frame: 'dog', photo: lsGet('petPhoto') || null, n: +(lsGet('petN') || 0) || 0, ready: false, urls: {}, key: '', down: false, last: null, dist: 0, hd: 0, cnt: 0, t: 0 };
+const PET_PATHS = {
+  cat: ['M40 120 L55 30 L120 75 Q150 68 180 75 L245 30 L260 120 Q275 160 262 200 Q240 270 150 275 Q60 270 38 200 Q25 160 40 120Z'],
+  dog: ['M75 60 Q150 25 225 60 Q250 85 252 140 Q255 215 215 255 Q150 285 85 255 Q45 215 48 140 Q50 85 75 60Z', 'M72 70 Q14 80 16 170 Q20 220 56 204 Q62 140 76 100Z', 'M228 70 Q286 80 284 170 Q280 220 244 204 Q238 140 224 100Z']
+};
+function petRenderSvg() {
+  const ps = PET_PATHS[pet.frame], clip = ps.map(d => `<path d="${d}"/>`).join('');
+  $('#petSvg').innerHTML = `<defs><clipPath id="petClip">${clip}</clipPath></defs>
+    <g fill="#1f1c24" stroke="#1f1c24" stroke-width="10" stroke-linejoin="round">${clip}</g>
+    <rect x="0" y="0" width="300" height="300" fill="#ebe6f8" clip-path="url(#petClip)"/>
+    ${pet.photo ? `<image href="${pet.photo}" x="0" y="0" width="300" height="300" preserveAspectRatio="xMidYMid slice" clip-path="url(#petClip)"/>` : ''}`;
+  $('#petStage').querySelectorAll('.ph').forEach(x => x.remove());
+  if (!pet.photo) $('#petStage').insertAdjacentHTML('beforeend', '<div class="ph">여기를 눌러서<br>사진을 골라 주세요</div>');
+}
+async function petBuildImgs() {
+  const st = eyeCur(), key = `${st.d}/${st.c}`;
+  if (pet.key === key && pet.urls.dog) return;
+  pet.key = key;
+  const custom = st.d >= 0 || st.c >= 0;
+  pet.urls = { normal: custom ? await composeEyes('pair', st) : 'img/pair.webp', dog: await composeHappy('dog', st), cat: await composeHappy('cat', st) };
+}
+function petSyncUi() {
+  $$('[data-pet-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petMode === pet.mode)));
+  $$('[data-pet-who]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petWho === pet.who)));
+  $$('[data-pet-frame]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petFrame === pet.frame)));
+  $('#petPairOpt').hidden = pet.mode !== 'pair'; $('#petPhotoOpt').hidden = pet.mode !== 'photo';
+  $('#petImg').hidden = pet.mode !== 'pair'; $('#petSvg').toggleAttribute('hidden', pet.mode !== 'photo');
+  $('#petN').textContent = pet.n;
+  if (pet.mode === 'photo') petRenderSvg(); else $('#petStage').querySelectorAll('.ph').forEach(x => x.remove());
+}
+async function petShowNormal() { await petBuildImgs(); if (pet.mode === 'pair') $('#petImg').src = pet.urls.normal; }
+function petHeart(x, y) {
+  const st = $('#petStage'), r = st.getBoundingClientRect(), h = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  h.setAttribute('viewBox', '0 0 24 24'); h.setAttribute('class', 'petHeart'); h.style.left = (x - r.left + (Math.random() * 24 - 12)) + 'px'; h.style.top = (y - r.top - 10) + 'px';
+  h.innerHTML = '<path d="M12 20.5s-7.5-4.6-9.6-9.4C.9 7.5 3 4 6.6 4c2 0 3.6 1.1 5.4 3.2C13.8 5.1 15.4 4 17.4 4 21 4 23.1 7.5 21.6 11.1 19.5 15.9 12 20.5 12 20.5z"/>';
+  st.appendChild(h); setTimeout(() => h.remove(), 1100);
+}
+function petMove(e) {
+  const tgt = pet.mode === 'pair' ? $('#petImg') : $('#petSvg');
+  if (pet.last) {
+    const dx = e.clientX - pet.last.x, dy = e.clientY - pet.last.y, d = Math.hypot(dx, dy);
+    pet.dist += d; pet.hd += d; pet.cnt += d;
+    if (d > 0) { const r = $('#petStage').getBoundingClientRect(), nx = (e.clientX - r.left) / r.width - .5, ny = (e.clientY - r.top) / r.height - .5; tgt.style.transform = reduceMotion() ? '' : `translate(${(nx * 14).toFixed(1)}px,${(ny * 8).toFixed(1)}px) rotate(${(nx * 4).toFixed(2)}deg) scale(1.02,.98)`; }
+    if (pet.hd > 70) { pet.hd = 0; petHeart(e.clientX, e.clientY); }
+    if (pet.cnt > 180) { pet.cnt = 0; pet.n++; $('#petN').textContent = pet.n; lsSet('petN', String(pet.n)); }
+  }
+  pet.last = { x: e.clientX, y: e.clientY };
+  if (pet.mode === 'pair' && pet.urls[pet.who] && $('#petImg').dataset.h !== '1') { $('#petImg').src = pet.urls[pet.who]; $('#petImg').dataset.h = '1'; }
+  clearTimeout(pet.t); pet.t = setTimeout(petRest, 900);
+}
+function petRest() { const tgt = pet.mode === 'pair' ? $('#petImg') : $('#petSvg'); tgt.style.transform = ''; if (pet.mode === 'pair' && pet.urls.normal) { $('#petImg').src = pet.urls.normal; $('#petImg').dataset.h = ''; } }
+async function initPet() {
+  if (!pet.ready) {
+    pet.ready = true;
+    const st = $('#petStage');
+    st.addEventListener('pointerdown', e => {
+      if (pet.mode === 'photo' && !pet.photo) { $('#petFile').click(); return; }
+      pet.down = true; pet.last = { x: e.clientX, y: e.clientY }; try { st.setPointerCapture(e.pointerId); } catch (x) {} petMove(e);
+    });
+    st.addEventListener('pointermove', e => { if (pet.down) petMove(e); });
+    const up = () => { pet.down = false; pet.last = null; clearTimeout(pet.t); pet.t = setTimeout(petRest, 500); };
+    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    $('#t-pet').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.petMode) { pet.mode = b.dataset.petMode; petSyncUi(); petShowNormal(); }
+      else if (b.dataset.petWho) { pet.who = b.dataset.petWho; petSyncUi(); }
+      else if (b.dataset.petFrame) { pet.frame = b.dataset.petFrame; petSyncUi(); }
+      else if (b.id === 'bPetPick') $('#petFile').click();
+    });
+    $('#petFile').addEventListener('change', async e => {
+      const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+      try { pet.photo = await ivShrink(f, 600, 0.82); lsSet('petPhoto', pet.photo); petSyncUi(); } catch (x) { toast('사진을 불러오지 못했어요'); }
+    });
+    document.addEventListener('eyeschange', () => { pet.key = ''; if (ui.tab === 'pet') petShowNormal(); });
+  }
+  petSyncUi(); await petShowNormal();
 }

@@ -237,12 +237,27 @@
   <div class="acts"><button class="big wide" id="bIvSend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.6-9.4C.9 7.5 3 4 6.6 4c2 0 3.6 1.1 5.4 3.2C13.8 5.1 15.4 4 17.4 4 21 4 23.1 7.5 21.6 11.1 19.5 15.9 12 20.5 12 20.5z"/></svg> 데이트 신청하기</button></div>
   <input type="file" id="ivFile" accept="image/*" hidden>
 </section>
+<section class="wrap tabv" id="t-pet" hidden>
+  <div class="hrow"><h2 class="h">짝꿍 쓰다듬기</h2></div>
+  <div class="chips" id="petMode" role="group" aria-label="쓰다듬을 대상"><button data-pet-mode="pair" aria-pressed="true">우리 아이들</button><button data-pet-mode="photo" aria-pressed="false">내 사진 틀</button></div>
+  <div class="chips sub" id="petPairOpt"><button data-pet-who="dog" aria-pressed="true">강아지</button><button data-pet-who="cat" aria-pressed="false">고양이</button></div>
+  <div class="chips sub" id="petPhotoOpt" hidden><button data-pet-frame="dog" aria-pressed="true">강아지 얼굴</button><button data-pet-frame="cat" aria-pressed="false">고양이 얼굴</button><button id="bPetPick" class="pickBtn">사진 고르기</button></div>
+  <div class="petStage" id="petStage" aria-label="손가락으로 문질러 쓰다듬어요">
+    <img id="petImg" alt="" draggable="false">
+    <svg id="petSvg" viewBox="0 0 300 300" hidden aria-hidden="true"></svg>
+  </div>
+  <p class="petHint" id="petHint">손가락으로 쓱쓱 문질러 보세요</p>
+  <p class="petCnt"><span>쓰다듬은 횟수</span> <b id="petN">0</b></p>
+  <p class="petCnt">이 폰에만 기록돼요</p>
+  <input type="file" id="petFile" accept="image/*" hidden>
+</section>
 <section class="wrap tabv" id="t-content" hidden>
   <div class="hrow"><h2 class="h">콘텐츠</h2></div>
   <div class="menu">
     <button class="mbtn" data-go="trip"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></svg><span>여행 계획 세우기</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="mbtn" data-go="croul"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="8"/><circle cx="12" cy="13.5" r="1.5"/><path d="M12 5.5v16M4 13.5h16M6.3 7.8l11.4 11.4M17.7 7.8 6.3 19.2M10 2.4h4L12 5.6z"/></svg><span>커스텀 룰렛</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
     <button class="mbtn" data-go="invite"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.8 7.5 8.2 6 8.2-6"/></svg><span>데이트 신청서 쓰기</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="mbtn" data-go="pet"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12V6.5a1.500 1.500 0 0 1 3 0V11M10 10V5a1.500 1.500 0 0 1 3 0v6M13 10V6a1.500 1.500 0 0 1 3 0v6M16 9.500a1.500 1.500 0 0 1 3 0V14c0 4-2.5 7-6.5 7-3 0-4.5-1.500-6-4l-2.5-4.5a1.500 1.500 0 0 1 2.5-1.500L7 14"/></svg><span>짝꿍 쓰다듬기</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
   </div>
 </section>
 <section class="wrap tabv" id="t-trip" hidden>
