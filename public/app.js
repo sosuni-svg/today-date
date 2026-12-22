@@ -2,6 +2,8 @@
 import { connect } from './store.js';
 import { NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
+import { initI18n, setLang, setCountry, getLang, getCountry, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
+import { CFOOD } from './foods.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
 /* ---------- 도우미 ---------- */
@@ -48,7 +50,7 @@ const smooth = () => (reduceMotion() ? 'auto' : 'smooth');
 function setPath(o, path, v) { const ks = path.split('.'); let x = o; ks.slice(0, -1).forEach(k => { if (!x[k] || typeof x[k] !== 'object') x[k] = {}; x = x[k]; }); x[ks[ks.length - 1]] = v; }
 function applyFields(obj, fields) { const o = clone(obj) || {}; for (const [k, v] of Object.entries(fields)) setPath(o, k, clone(v)); return o; }
 function defMeal() { const h = new Date().getHours(); return h < 10 ? 'breakfast' : h < 16 ? 'lunch' : 'dinner'; }
-function dateLabel(s) { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); const dt = new Date(y, m - 1, d); return `${m}월 ${d}일 ${'일월화수목금토'[dt.getDay()]}요일`; }
+function dateLabel(s) { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); const dt = new Date(y, m - 1, d); return tr(`${m}월 ${d}일 ${'일월화수목금토'[dt.getDay()]}요일`); }
 function season() { const m = new Date().getMonth() + 1; return m <= 2 || m === 12 ? '겨울' : m <= 5 ? '봄' : m <= 8 ? '여름' : '가을'; }
 const man = w => { w = +w || 0; const n = Math.round(w / 10000); return n >= 1 ? '약 ' + n.toLocaleString('ko-KR') + '만원' : '약 ' + w.toLocaleString('ko-KR') + '원'; };
 const P = p => ({ d: Math.floor(p / 6), i: p % 6 });
@@ -58,7 +60,7 @@ const diffDays = (a, b) => Math.round((parseD(b) - parseD(a)) / 864e5);
 const shortD = s => { const d = parseD(s); return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`; };
 const won = n => (Math.round(+n || 0)).toLocaleString('ko-KR') + '원';
 const slotLabel = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].label}`;
-const slotShort = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`;
+const slotShort = p => tr(`${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`);
 
 /* ---------- 상태 ---------- */
 const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], costs: [], wx: null, subs: [], planInit: false };
@@ -87,6 +89,7 @@ function confirm2(btn, label, fn) {
 function openModal(title, html) { $('#mT').textContent = title; $('#mBody').innerHTML = html; $('#modal').hidden = false; $('#bModalClose').focus(); }
 function closeModal() { $('#modal').hidden = true; }
 async function copy(text) {
+  if (getLang() !== 'ko') text = String(text).split('\n').map(tr).join('\n');
   try { await navigator.clipboard.writeText(text); toast('복사했어요'); }
   catch (e) { openModal('직접 복사해 주세요', `<p class="small">길게 눌러 전체 선택 후 복사하세요.</p><textarea id="copyArea" readonly>${esc(text)}</textarea>`); const a = $('#copyArea'); a.focus(); a.select(); }
 }
@@ -352,7 +355,7 @@ function renderTrack() {
       else if (p === s.s) bd = '시작';
       else if (s.e != null && p === s.e) bd = '끝';
       const sub = S0.meal ? '식사' : rv ? '예약' : (inR && s.place) ? PL_LAB[placeAt(p)] : '활동';
-      h += `<button class="${cls}" data-p="${p}" aria-pressed="${inR}" aria-label="${d + 1}일차 ${S0.label}${bd ? ' ' + bd : ''}"><span class="t">${S0.short}</span><span class="sub">${sub}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`;
+      h += `<button class="${cls}" data-p="${p}" aria-pressed="${inR}" aria-label="${d + 1}일차 ${S0.label}${bd ? ' ' + bd : ''}"><span class="t">${cellShort(S0.short)}</span><span class="sub">${sub}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`;
     });
     h += '</div></div>';
   }
@@ -457,7 +460,7 @@ function makePlan(wishOnly) {
 function placeText(pl) {
   if (pl.place === 'mix') return pl.mix === 'homeFirst' ? '집 → 밖' : '밖 → 집'; // 예전 계획
   const seq = []; (pl.slots || []).forEach(p => { const it = pl.items && pl.items['s' + p]; if (it && it.type === 'act' && seq[seq.length - 1] !== it.place) seq.push(it.place); });
-  return seq.length ? seq.map(x => PLACES[x] || '').join(' → ') : (PLACES[pl.place] || '');
+  return seq.length ? seq.map(x => tr(PLACES[x] || '')).join(' → ') : tr(PLACES[pl.place] || '');
 }
 function planRangeText(pl) { const a = pl.slots[0], b = pl.slots[pl.slots.length - 1]; return `${slotShort(a)}${a !== b ? ' → ' + slotShort(b) : ''} · ${placeText(pl)}`; }
 function dislikeText() { const { tags, custom } = allDislikes(); return [...tags, ...custom].join(', ') || '없음'; }
@@ -550,9 +553,9 @@ function rowHtml(pl, p, mode) {
   const it = pl.items['s' + p] || {}, S0 = SLOTS[P(p).i];
   if (it.type === 'meal') {
     const done = !!it.n;
-    return `<li class="k-meal"><span class="sl">${S0.short}</span><div>${done ? `<b class="tt">${esc(it.n)}</b>${it.why ? `<p>${esc(it.why)}</p>` : ''}${it.resv ? '<span class="cost">예약</span>' : `<span class="by">${esc(byName(it.by))} 결정</span>`}${mode !== 'view' ? mapLinks(it.n) : ''}` : `<b class="tt empty-meal">${S0.label} · 아직</b>`}${mode !== 'view' && !it.resv ? `<button class="rr" data-act="spinFor" data-p="${p}">${done ? '룰렛 다시 돌리기' : '룰렛 돌려서 정하기'}</button>` : ''}</div></li>`;
+    return `<li class="k-meal"><span class="sl">${cellShort(S0.short)}</span><div>${done ? `<b class="tt">${esc(it.n)}</b>${it.why ? `<p>${esc(it.why)}</p>` : ''}${it.resv ? '<span class="cost">예약</span>' : `<span class="by">${esc(byName(it.by))} 결정</span>`}${mode !== 'view' ? mapLinks(it.n) : ''}` : `<b class="tt empty-meal">${S0.label} · 아직</b>`}${mode !== 'view' && !it.resv ? `<button class="rr" data-act="spinFor" data-p="${p}">${done ? '룰렛 다시 돌리기' : '룰렛 돌려서 정하기'}</button>` : ''}</div></li>`;
   }
-  return `<li class="k-act"><span class="sl">${S0.short}</span><div><span class="pb ${it.place === 'home' ? 'home' : it.place === 'hotel' ? 'hotel' : ''}">${PLACES[it.place] || ''}</span><b class="tt">${esc(it.t)}</b>${it.d ? `<p>${esc(it.d)}</p>` : ''}${it.c ? `<span class="cost">${esc(it.c)}</span>` : ''}${it.wish ? '<span class="cost">위시</span>' : ''}${it.resv ? '<span class="cost">예약</span>' : ''}${mode !== 'view' && it.place === 'out' ? mapLinks(it.t.split(' + ')[0]) : ''}${mode === 'edit' && !it.resv ? `<button class="rr" data-act="rerollP" data-p="${p}">이것만 다시 뽑기</button>` : ''}</div></li>`;
+  return `<li class="k-act"><span class="sl">${cellShort(S0.short)}</span><div><span class="pb ${it.place === 'home' ? 'home' : it.place === 'hotel' ? 'hotel' : ''}">${PLACES[it.place] || ''}</span><b class="tt">${esc(it.t)}</b>${it.d ? `<p>${esc(it.d)}</p>` : ''}${it.c ? `<span class="cost">${esc(it.c)}</span>` : ''}${it.wish ? '<span class="cost">위시</span>' : ''}${it.resv ? '<span class="cost">예약</span>' : ''}${mode !== 'view' && it.place === 'out' ? mapLinks(it.t.split(' + ')[0]) : ''}${mode === 'edit' && !it.resv ? `<button class="rr" data-act="rerollP" data-p="${p}">이것만 다시 뽑기</button>` : ''}</div></li>`;
 }
 function planDaysHtml(pl, mode) {
   const byDay = {}; pl.slots.forEach(p => { (byDay[P(p).d] = byDay[P(p).d] || []).push(p); });
@@ -579,15 +582,17 @@ function allDislikes() {
   for (const id of members()) { const p = profile(id); if (!p) continue; (p.dis || []).forEach(x => tags.add(x)); (p.custom || []).forEach(x => custom.push(String(x))); }
   return { tags, custom };
 }
+function foodSet() { const c = getCountry(); return c !== 'KR' && CFOOD[c] ? { list: CFOOD[c].food, cheap: new Set(CFOOD[c].cheap) } : { list: FOOD, cheap: CHEAP }; }
 function candidates() {
   if (ui.food.wishOnly) return [...new Set(wishFoods().map(w => w.t))];
   const { tags, custom } = allDislikes(), mc = MEALC[ui.food.meal], { kind, taste, wallet } = ui.food;
-  return FOOD.filter(([n, k, f, m, tg]) => {
+  const fs = foodSet();
+  return fs.list.filter(([n, k, f, m, tg]) => {
     if (!m.includes(mc)) return false;
     if (kind === 'rice' && (k === 'n' || k === 'x')) return false;
     if (kind === 'noodle' && (k === 'r' || k === 'x')) return false;
-    if (wallet === 'tight' && !CHEAP.has(n)) return false;
-    if (wallet === 'rich' && CHEAP.has(n)) return false;
+    if (wallet === 'tight' && !fs.cheap.has(n)) return false;
+    if (wallet === 'rich' && fs.cheap.has(n)) return false;
     if (taste === 'spicy' && f !== 's') return false;
     if (taste === 'gentle' && f !== 'g') return false;
     if (tags.has('매운 음식') && f === 's') return false;
@@ -603,6 +608,8 @@ function refreshWheel(keep) {
   ui.wheel = shuffle(cand).slice(0, 8);
   drawWheel(cand.length);
 }
+const wheelLab = n => { const t = tr(n); return t.length > 16 && !/[^\x00-\x7f]/.test(t) ? t.slice(0, 15) + '…' : t; };
+const wheelFs = t => Math.max(7, Math.min(13, 64 / Math.max(t.length * (/[^\x00-\x7f]/.test(t) ? 1 : 0.55), 1))).toFixed(1);
 function drawWheel(total) {
   const svg = $('#wheel'), n = ui.wheel.length, R = 104;
   $('#bSpin').disabled = n === 0 || spinning;
@@ -610,15 +617,15 @@ function drawWheel(total) {
   $('#wheelNote').textContent = ui.food.wishOnly ? (n ? `위시리스트 ${total}개 중 ${n}개로 돌려요.` : '먹고 싶은 것 위시리스트가 비어 있어요. 아래에서 담아 주세요.') : n === 0 ? '조건에 맞는 메뉴가 없어요. 밥/면·속 상태·지갑 사정을 바꾸거나, 싫어하는 음식을 줄여 보세요.' : total > n ? `후보 ${total}개 중 ${n}개를 올렸어요.` : '';
   $('#bWishFood').textContent = ui.food.wishOnly ? '다시 전체 메뉴로' : '위시에서만 돌리기';
   if (!n) { svg.innerHTML = `<circle r="${R}" class="f1"/><circle r="${R}" fill="none" class="rim"/>`; return; }
-  if (n === 1) { svg.innerHTML = `<circle r="${R}" class="f0"/><text class="wt f0t" y="-60" text-anchor="middle" dominant-baseline="central" font-size="14">${esc(ui.wheel[0])}</text><circle r="${R}" fill="none" class="rim"/>`; return; }
+  if (n === 1) { svg.innerHTML = `<circle r="${R}" class="f0"/><text class="wt f0t" y="-60" text-anchor="middle" dominant-baseline="central" font-size="14">${esc(wheelLab(ui.wheel[0]))}</text><circle r="${R}" fill="none" class="rim"/>`; return; }
   const seg = 360 / n, pt = (a, r) => [(r * Math.sin(a * Math.PI / 180)).toFixed(2), (-r * Math.cos(a * Math.PI / 180)).toFixed(2)];
   let out = '';
   ui.wheel.forEach((name, i) => {
     const [x0, y0] = pt((i - 0.5) * seg, R), [x1, y1] = pt((i + 0.5) * seg, R);
     const cls = 'f' + ((i === n - 1 && i % 4 === 0) ? 2 : i % 4);
     out += `<path d="M0 0L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z" class="${cls}"/>`;
-    const ang = i * seg, fs = Math.min(13, 64 / Math.max(name.length, 1)).toFixed(1);
-    out += `<text class="wt ${cls}t" font-size="${fs}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ang.toFixed(2)}) translate(0,-64) rotate(${ang > 180 ? 90 : -90})">${esc(name)}</text>`;
+    const ang = i * seg, lab = wheelLab(name), fs = wheelFs(lab);
+    out += `<text class="wt ${cls}t" font-size="${fs}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ang.toFixed(2)}) translate(0,-64) rotate(${ang > 180 ? 90 : -90})">${esc(lab)}</text>`;
   });
   svg.innerHTML = out + `<circle r="${R}" fill="none" class="rim"/>`;
 }
@@ -926,6 +933,7 @@ function aiErr(e) {
   return '연결에 문제가 있었어요. 다시 해 주세요.';
 }
 async function askAI(prompt, stat, stopBtn, images) {
+  prompt += aiLangNote();
   if (!S.st.hasAI) throw { code: 'noai' };
   aiCtl = new AbortController(); stopBtn.hidden = false;
   stat.textContent = 'AI가 생각하는 중… 보통 10~40초 걸려요.';
@@ -1431,7 +1439,24 @@ const byId = {
   bInstall: async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#bInstall').hidden = true; },
   bLeave: b => confirm2(b, '정말 나갈까요? 한 번 더 누르기', () => leaveLocal('공간에서 나왔어요. 같은 초대코드로 언제든 다시 들어올 수 있어요.'))
 };
+const ctyBtns = () => LANG_COUNTRIES[getLang()].map(c => `<button data-act="cty" data-v="${c}" aria-pressed="${c === getCountry()}">${COUNTRIES[c][getLang()]}</button>`).join('');
+const SHORT = { en: { 아침: 'Bkfst', 오전: 'AM', 점심: 'Lunch', 오후: 'PM', 저녁: 'Dinner', 밤: 'Night' }, ja: { 아침: '朝', 오전: '午前', 점심: '昼', 오후: '午後', 저녁: '夕', 밤: '夜' }, zh: { 아침: '早', 오전: '上午', 점심: '午', 오후: '下午', 저녁: '晚', 밤: '夜' } };
+const cellShort = s => (SHORT[getLang()] || {})[s] || s;
+function renderLang() {
+  document.querySelectorAll('#langSel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === getLang())));
+  const many = LANG_COUNTRIES[getLang()].length > 1;
+  $('#ctyBox').hidden = !many;
+  if (many) $('#ctySel').innerHTML = ctyBtns();
+}
+async function changeLang(l) {
+  if (l === getLang()) return;
+  await setLang(l);
+  renderLang();
+  if (LANG_COUNTRIES[l].length > 1) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
+}
 const acts = {
+  lang: b => changeLang(b.dataset.v),
+  cty: b => { setCountry(b.dataset.v); renderLang(); if (!$('#modal').hidden) closeModal(); toast(COUNTRIES[b.dataset.v][getLang()]); },
   font: b => setFont(b.dataset.v),
   theme: b => setTheme(b.dataset.v),
   sleep: b => sleepToggle(+b.dataset.d), rmDay, addDay, plEdit: () => { const s = ui.setup; if (!s.editPl) { if (!s.place) { toast('먼저 밖에서/집에서/아직 몰라 중에 골라요'); return; } if (!rangeList().some(p => !SLOTS[P(p).i].meal)) { toast('시간표에서 시간을 먼저 골라요'); return; } s.mode = 'range'; s.wakeDay = null; } s.editPl = !s.editPl; renderSetup(); },
@@ -1594,6 +1619,7 @@ function saveEyes(eyesVal) {
 }
 function refreshEyeIcon() { drawIcon($('#eyeIcon'), eyeCur()); }
 document.addEventListener('eyeschange', refreshEyeIcon);
+onChange(() => { renderLang(); ui.foodPick = null; refreshWheel(false); renderFoodResult(); });
 setTheme(lsGet('theme'), false);
 setFont(lsGet('font'), false);
 $('#fontBox').addEventListener('toggle', renderFonts);
@@ -1605,6 +1631,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeTheme
 
 /* ---------- 시작 ---------- */
 async function start() {
+  await initI18n(); renderLang();
   initSelects(); renderStaticChips(); renderSetup(); syncPressed();
   showStage('load');
   if (!isStandalone() && !lsGet('tdd_a2hs')) openA2hs();
