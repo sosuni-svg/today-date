@@ -727,7 +727,7 @@ function renderBrief() {
   const el = $('#briefBody'), pl = S.plan;
   if (!pl) {
     el.innerHTML = `<div class="empty"><img class="mascot" src="img/pair.webp" width="844" height="547" alt="">
-      <h2 class="h">브리핑이 아직 비어 있어요</h2><p>데이트 탭에서 시간표를 고르고 ‘정해줘!’를 누르면 여기에 계획이 모여요.</p>
+      <h2 class="h">브리핑이 아직 비어 있어요</h2><p>홈으로 들어가 ‘오늘 뭐하지?’ 탭을 눌러주세요. 여기에 계획이 모여요.</p>
       <div class="acts"><button class="big" data-tab="date">코스 정하러 가기</button></div></div>`;
     $('#fixPanel').hidden = true; return;
   }
