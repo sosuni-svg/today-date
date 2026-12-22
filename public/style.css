@@ -520,3 +520,6 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .invite.mini .acts { margin-top: 8px; gap: 8px; }
 .invite.mini .acts .ghost { min-height: 36px; padding: 4px 12px; font-size: 15px; }
 .invite.mini .how { display: none; }
+
+/* 홈 화면 정리: 작은 부제, 밑줄 제거 */
+.homeSub { font-size: 14px; line-height: 1.5; margin: 6px 0 2px 4px; color: var(--mute); font-weight: 400; }

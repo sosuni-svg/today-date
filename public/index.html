@@ -23,7 +23,7 @@
 </head>
 <body>
 
-<header class="top"><div class="topin"><svg class="bfly" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-1.5-4-5.5-7.5-9.5-6.5S3 10 5.5 13c1.5 1.8 4.5 2.6 7 3-3 .6-6.5 2.4-6 6 .5 3.3 4.3 4 6.5 2 1.7-1.6 2.6-4.2 3-6.2.4 2 1.3 4.6 3 6.2 2.2 2 6 1.3 6.5-2 .5-3.6-3-5.4-6-6 2.5-.4 5.5-1.2 7-3 2.5-3 .5-7.5-3.5-8.5S17.5 7 16 11z"/><path d="M16 11v12"/></svg><h1>오늘 뭐하지?<span class="pair" id="pair">둘이 쓰는 결정 도우미</span></h1><button class="homeBtn" id="bHome" aria-label="홈" hidden><span class="ic ic-home" aria-hidden="true"></span></button></div></header>
+<header class="top"><div class="topin"><svg class="bfly" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-1.5-4-5.5-7.5-9.5-6.5S3 10 5.5 13c1.5 1.8 4.5 2.6 7 3-3 .6-6.5 2.4-6 6 .5 3.3 4.3 4 6.5 2 1.7-1.6 2.6-4.2 3-6.2.4 2 1.3 4.6 3 6.2 2.2 2 6 1.3 6.5-2 .5-3.6-3-5.4-6-6 2.5-.4 5.5-1.2 7-3 2.5-3 .5-7.5-3.5-8.5S17.5 7 16 11z"/><path d="M16 11v12"/></svg><h1>오늘 뭐하지?<span class="pair" id="pair">둘이 쓰는 결정 도우미</span></h1></div></header>
 <div class="banner" id="banner" role="status" hidden></div>
 
 <section class="wrap" id="v-load">
@@ -50,7 +50,6 @@
 <section class="wrap tabv" id="t-home" hidden>
   <div class="homeHead">
     <h2 class="homeT">오늘 뭐하지?</h2>
-    <svg class="swoosh" viewBox="0 0 270 38" aria-hidden="true"><path d="M8 30C72 12 168 6 262 8"/><path d="M44 35C112 23 186 19 236 21"/></svg>
     <span class="spark" aria-hidden="true"></span>
   </div>
   <p class="homeSub">둘이 함께할<br>오늘의 데이트를 골라볼까요?</p>
@@ -58,9 +57,6 @@
   <div class="dday" id="homeDday" aria-live="polite"></div>
   <div class="menu">
     <button class="mbtn dark" data-go="date"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3.5 27.5 9.5v13L16 28.5 4.5 22.5v-13z" fill="#fff" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><path d="M4.5 9.5 16 15.5l11.5-6M16 15.5v13" fill="none" stroke="#1f1c24" stroke-width="1.6" stroke-linejoin="round"/><circle cx="16" cy="9.5" r="1.7" fill="#1f1c24"/><circle cx="9" cy="16" r="1.5" fill="#1f1c24"/><circle cx="12" cy="22.5" r="1.5" fill="#1f1c24"/><circle cx="20" cy="18.5" r="1.5" fill="#1f1c24"/><circle cx="23.5" cy="15.5" r="1.5" fill="#1f1c24"/><circle cx="20" cy="24.5" r="1.5" fill="#1f1c24"/><circle cx="23.5" cy="21.5" r="1.5" fill="#1f1c24"/></svg><span>오늘 뭐하지?</span><i class="chev" aria-hidden="true"></i></button>
-    <button class="mbtn" data-go="plan"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="7" width="23" height="20" rx="3"/><path d="M4.5 13h23M11 4v5M21 4v5"/><path d="M10 18h.01M14.5 18h.01M19 18h.01M10 22h.01M14.5 22h.01" stroke-width="2.6"/></svg><span>데이트 계획 짜기</span><i class="chev" aria-hidden="true"></i></button>
-    <button class="mbtn" data-go="trip"><span class="ic ic-plane" aria-hidden="true"></span><span>여행 계획 세우기</span><i class="chev" aria-hidden="true"></i></button>
-    <button class="mbtn" data-go="brief"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="6" width="19" height="22" rx="3"/><path d="M12 6V3.5h8V6"/><path d="M11 13h10M11 18h10M11 23h6"/></svg><span>우리 취향 브리핑</span><i class="chev" aria-hidden="true"></i></button>
   </div>
 </section>
 
@@ -297,8 +293,8 @@
 </section>
 
 <nav class="tabs" aria-label="메뉴">
-  <button data-tab="date" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-5.7-7.5-11.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.3 12 21 12 21z"/></svg>데이트</button>
-  <button data-tab="food"><svg viewBox="0 0 24 24"><path d="M11 3c.5 4.2 2.3 6 6.5 6.5-4.2.5-6 2.3-6.5 6.5-.5-4.2-2.3-6-6.5-6.5C8.7 9 10.5 7.2 11 3zM18.5 14c.3 2 1.1 2.8 3 3-1.9.3-2.7 1-3 3-.3-2-1.1-2.7-3-3 1.9-.2 2.7-1 3-3z"/></svg>뭐 먹지</button>
+  <button data-tab="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/></svg>홈</button>
+  <button data-tab="food"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8"/><circle cx="12" cy="13.5" r="1.5"/><path d="M12 5.5v16M4 13.5h16M6.3 7.8l11.4 11.4M17.7 7.8 6.3 19.2M10 2.4h4L12 5.6z"/></svg>뭐 먹지</button>
   <button data-tab="brief"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>브리핑<i class="dot" id="briefDot" hidden></i></button>
   <button data-tab="trip"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/></svg>여행</button>
   <button data-tab="us"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="16.5" cy="9.5" r="2.8"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.6c3.1-.5 6 1.6 6 5.4"/></svg>우리</button>

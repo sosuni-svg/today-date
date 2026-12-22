@@ -95,12 +95,11 @@ async function copy(text) {
   catch (e) { openModal('직접 복사해 주세요', `<p class="small">길게 눌러 전체 선택 후 복사하세요.</p><textarea id="copyArea" readonly>${esc(text)}</textarea>`); const a = $('#copyArea'); a.focus(); a.select(); }
 }
 function startMsg(m) { $('#startMsg').textContent = m || ''; }
-function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden = s !== 'start'; $('#app').hidden = s !== 'app'; $('#bHome').hidden = s !== 'app'; }
+function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden = s !== 'start'; $('#app').hidden = s !== 'app'; }
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  if (t === 'home') $('#bHome').setAttribute('aria-current', 'page'); else $('#bHome').removeAttribute('aria-current');
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -1320,11 +1319,11 @@ function upcoming() {
 }
 function renderHome() {
   const el = $('#homeDday'); if (!el || !S.code) return;
-  const c = S.couple || {}, list = upcoming().slice(0, 3);
+  const c = S.couple || {}, mine = new Set((c.anniv || []).map(a => a && a.n)), list = upcoming().filter(x => x.left <= 14 || mine.has(x.n) || x.n === '사귄 날').slice(0, 3);
   if (!c.since && !list.length) { el.innerHTML = '<button class="ddEmpty" data-act="goAnniv">사귄 날을 넣으면 D-day를 세어 줄게요</button>'; return; }
   const n = c.since && c.since <= ymd() ? diffDays(c.since, ymd()) + 1 : null;
   const near = list.find(x => x.left <= 14);
-  el.innerHTML = `${n ? `<p class="ddN">우리 <b>${n.toLocaleString('ko-KR')}</b>일째</p>` : ''}<ul class="ddL">${list.map(x => `<li><span>${esc(x.n)}</span><span class="dd">${shortD(x.d)}</span><b>${x.left ? 'D-' + x.left : 'D-day'}</b></li>`).join('')}</ul>${near ? `<button class="ghost sm" data-act="annivPlan" data-n="${esc(near.n)}" data-d="${near.d}">${esc(near.n)} 데이트 코스 짜기</button>` : ''}`;
+  el.innerHTML = `${n ? `<p class="ddN">우리 <b>${n.toLocaleString('ko-KR')}</b>일째</p>` : ''}${list.length ? `<ul class="ddL">${list.map(x => `<li><span>${esc(x.n)}</span><span class="dd">${shortD(x.d)}</span><b>${x.left ? 'D-' + x.left : 'D-day'}</b></li>`).join('')}</ul>` : ''}${near ? `<button class="ghost sm" data-act="annivPlan" data-n="${esc(near.n)}" data-d="${near.d}">${esc(near.n)} 데이트 코스 짜기</button>` : ''}`;
 }
 function fillMD(mSel, dSel, md) {
   const [m, d] = (md || '').split('-');
@@ -1470,7 +1469,7 @@ const byId = {
   bPcAdd: () => addCost('cost'), bLedAdd: () => addCost('led'),
   bSince: saveSince, bBday: saveBday, bAnnAdd: addAnniv, bPush: togglePush, bPlanStop: () => aiCtl && aiCtl.abort(),
   bBackPlan: () => { ui.showSetup = false; renderPlanView(); window.scrollTo(0, 0); },
-  bHome: () => setTab('home'), bSpin: spin, bShuffle: () => { ui.foodPick = null; renderFoodResult(); refreshWheel(false); },
+  bSpin: spin, bShuffle: () => { ui.foodPick = null; renderFoodResult(); refreshWheel(false); },
   bFix: runFix, bFixClose: () => { $('#fixPanel').hidden = true; }, bFixStop: () => aiCtl && aiCtl.abort(),
   bSurveySave: saveSurvey, bSurveyClose: () => { $('#surveyForm').hidden = true; },
   bTrip: runTrip, bTripStop: () => aiCtl && aiCtl.abort(), bTripFix: runTripFix, bTripFixClose: () => { $('#tripFix').hidden = true; }, bTripFixStop: () => aiCtl && aiCtl.abort(),
