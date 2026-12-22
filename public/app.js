@@ -1268,7 +1268,11 @@ async function loadWeather(force) {
 /* ---------- 지도 ---------- */
 function mapLinks(name, lead) {
   const q = encodeURIComponent([((S.couple && S.couple.area) || '').trim(), String(name || '').replace(/\(.*?\)/g, '').trim()].filter(Boolean).join(' '));
-  return `<span class="maps">${lead ? `<i>${esc(lead)}</i>` : ''}<a href="https://map.naver.com/p/search/${q}" target="_blank" rel="noopener">네이버 지도</a><a href="https://map.kakao.com/link/search/${q}" target="_blank" rel="noopener">카카오맵</a></span>`;
+  const c = getCountry(), L = (u, t) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+  const links = c === 'KR' ? L('https://map.naver.com/p/search/' + q, '네이버 지도') + L('https://map.kakao.com/link/search/' + q, '카카오맵')
+    : c === 'CN' ? L('https://www.amap.com/search?query=' + q, '高德地图') + L('https://map.baidu.com/search/' + q, '百度地图')
+    : L('https://www.google.com/maps/search/?api=1&query=' + q, 'Google Maps');
+  return `<span class="maps">${lead ? `<i>${esc(lead)}</i>` : ''}${links}</span>`;
 }
 
 /* ---------- 위시리스트 ---------- */
