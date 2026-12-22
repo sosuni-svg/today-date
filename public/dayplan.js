@@ -58,7 +58,7 @@ export function planOutDay(es, pref, used, opt = {}) {
   let target = 0;
   if (!opt.noBigPick && mood !== 'calm') {
     const n = es.length;
-    const base = mood === 'special' ? (n >= 3 ? 2 : 1) : 1;
+    const base = mood === 'special' ? 2 : 1;
     target = Math.max(0, Math.min(base, lim - bigs, n));
   }
   if (mood === 'calm') target = 0;
