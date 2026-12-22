@@ -99,7 +99,7 @@ function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden
 function setTab(t) {
   ui.tab = t;
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
-  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' ? 'content' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
   if (t === 'home') renderHome();
   if (t === 'food') { renderFoodTarget(); if (!ui.wheel.length) refreshWheel(false); }
@@ -1282,8 +1282,8 @@ function mapLinks(name, lead) {
 function saveWish(id, d) { S.wish = upsert('wish', id, d); renderWish(); return w(() => S.st.set(CP() + '/wish/' + id, d)); }
 function updWish(id, f) { S.wish = S.wish.map(x => (x.id === id ? { ...x, ...f } : x)); renderWish(); return w(() => S.st.update(CP() + '/wish/' + id, f)); }
 function delWish(id) { S.wish = S.wish.filter(x => x.id !== id); renderWish(); return w(() => S.st.del(CP() + '/wish/' + id)); }
-function addWish(kind) {
-  const inp = $(kind === 'act' ? '#wishActIn' : '#wishFoodIn'), t = inp.value.trim().slice(0, 30);
+function addWish(kind, sfx = '') {
+  const inp = $((kind === 'act' ? '#wishActIn' : '#wishFoodIn') + sfx), t = inp.value.trim().slice(0, 30);
   if (!t) { inp.focus(); return; }
   if (S.wish.some(x => x.kind === kind && !x.done && x.t === t)) { toast('이미 담겨 있어요'); return; }
   inp.value = '';
@@ -1298,7 +1298,7 @@ function wishListHtml(kind) {
 }
 function renderWish() {
   if (!$('#wishActList')) return;
-  $('#wishActList').innerHTML = wishListHtml('act'); $('#wishFoodList').innerHTML = wishListHtml('food');
+  $('#wishActList').innerHTML = $('#wishActList2').innerHTML = wishListHtml('act'); $('#wishFoodList').innerHTML = $('#wishFoodList2').innerHTML = wishListHtml('food');
   $('#wishActN').textContent = wishActs().length ? ` ${wishActs().length}` : '';
   $('#wishFoodN').textContent = wishFoods().length ? ` ${wishFoods().length}` : '';
   renderSetup();
@@ -1484,7 +1484,12 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; $('#a2hs').hidden = true; toast('홈 화면에 추가됐어요!'); });
 
 /* ---------- 홈 ---------- */
+function setWishTab(k) {
+  $$('#wishSeg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === k)));
+  $('#wishP-act').hidden = k !== 'act'; $('#wishP-food').hidden = k !== 'food';
+}
 function goFromHome(go) {
+  if (go === 'wish') { setTab('wish'); setWishTab('act'); return; }
   if (go === 'plan') { ui.showSetup = true; setTab('date'); renderPlanView(); return; }
   if (go === 'brief') ui.bv = 'brief';
   setTab(go);
@@ -1495,7 +1500,7 @@ const byId = {
   bCreate: createSpace, bJoin: b => joinSpace(b, null),
   bDecide: b => decide(b, false), bDecideAI: b => decide(b, true), bDecideWish: b => decide(b, false, true),
   bWx: () => { ui.setup.wx = !ui.setup.wx; renderSetup(); }, bOccOff: () => { ui.setup.occasion = null; renderSetup(); },
-  bWishActAdd: () => addWish('act'), bWishFoodAdd: () => addWish('food'),
+  bWishActAdd: () => addWish('act'), bWishFoodAdd: () => addWish('food'), bWishActAdd2: () => addWish('act', '2'), bWishFoodAdd2: () => addWish('food', '2'),
   bWishFood: () => { ui.food.wishOnly = !ui.food.wishOnly; ui.foodPick = null; refreshWheel(false); renderFoodResult(); renderExcl(); },
   bRecSave: saveRec, bRecCancel: () => { $('#recForm').hidden = true; ui.rec = freshRec(); },
   bPcAdd: () => addCost('cost'), bLedAdd: () => addCost('led'),
@@ -1529,6 +1534,7 @@ async function changeLang(l) {
   if (LANG_COUNTRIES[l].length > 1 && $('#a2hs').hidden) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
 }
 const acts = {
+  wishTab: b => setWishTab(b.dataset.v),
   a2lang: b => { const p = $('#a2Lang'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); },
   lang: b => changeLang(b.dataset.v),
   cty: b => { setCountry(b.dataset.v); renderLang(); if (!$('#modal').hidden) closeModal(); toast(COUNTRIES[b.dataset.v][getLang()]); },
@@ -1583,6 +1589,8 @@ $('#disCustom').addEventListener('keydown', e => { if (e.key === 'Enter') addCus
 $('#planDate').addEventListener('change', e => { const v = e.target.value; ui.setup.start = v && v >= ymd() ? v : ymd(); renderSetup(); });
 $('#wishActIn').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('act'); });
 $('#wishFoodIn').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('food'); });
+$('#wishActIn2').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('act', '2'); });
+$('#wishFoodIn2').addEventListener('keydown', e => { if (e.key === 'Enter') addWish('food', '2'); });
 $('#recPhotos').addEventListener('change', e => { const f = [...e.target.files]; e.target.value = ''; addPhotos(f); });
 $('#history').addEventListener('toggle', e => { if (e.target.open && e.target.dataset.id) loadPhotos(e.target.dataset.id); }, true);
 ['#pcAmt', '#ledAmt'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') addCost(s === '#pcAmt' ? 'cost' : 'led'); }));
