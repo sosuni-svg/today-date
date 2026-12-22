@@ -1860,13 +1860,14 @@ const ivDateText = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); i
 const ivPhotoSrc = l => (l.photo && l.photo.startsWith('data:') ? l.photo : `img/letter-${l.photo}.webp`);
 function letterHtml(l) {
   const gal = l.photo && l.photo.startsWith('data:');
-  return `<div class="lcTitle">DATE INVITATION</div>
-  <div class="lcPhoto"><img class="${gal ? 'gal' : ''}" src="${ivPhotoSrc(l)}" alt=""></div>
-  <div class="lcTo">${esc(l.to)}에게</div>
+  return `<i class="lcTape"></i>
+  <div class="lcPolaroid"><div class="lcPhoto"><img class="${gal ? 'gal' : ''}" src="${ivPhotoSrc(l)}" alt=""></div><div class="lcTo">${esc(l.to)}에게</div></div>
   <div class="lcLine">정중한 데이트를 신청합니다</div>
-  <div class="lcRow"><b>데이트 날짜</b>${esc(ivDateText(l.date))}</div>
-  <div class="lcRow"><b>만남 장소 및 시간</b>${esc(l.place)}</div>
-  ${l.msg ? `<div class="lcRow"><b>기대의 한마디</b>${esc(l.msg)}</div>` : ''}
+  <div class="lcMemo">
+    <div class="lcRow"><b>데이트 날짜</b>${esc(ivDateText(l.date))}</div>
+    <div class="lcRow"><b>만남 장소 및 시간</b>${esc(l.place)}</div>
+    ${l.msg ? `<div class="lcRow"><b>기대의 한마디</b>${esc(l.msg)}</div>` : ''}
+  </div>
   <div class="lcFrom">- ${esc(l.fromNick || '')} 드림</div>`;
 }
 function openLetter() {
@@ -1930,22 +1931,39 @@ async function saveBriefImg(pl) {
 }
 async function saveLetter() {
   const l = ui.ltr; if (!l) return;
-  const W = 1080, H = 1560, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const c = cv.getContext('2d'), F = "'Stylish','IBM Plex Sans KR',sans-serif";
-  c.fillStyle = '#f4f1fb'; c.fillRect(0, 0, W, H);
-  c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 3;
-  c.beginPath(); c.roundRect(70, 70, W - 140, H - 140, 40); c.fill(); c.stroke();
-  c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.textAlign = 'center'; c.fillText('D A T E   I N V I T A T I O N', W / 2, 170);
+  const W = 1080, F = "'Stylish','IBM Plex Sans KR',sans-serif", B = "'IBM Plex Sans KR',sans-serif";
   const img = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = ivPhotoSrc(l); });
-  const S2 = 460, ix = (W - S2) / 2, iy = 210;
-  c.fillStyle = '#ebe6f8'; c.beginPath(); c.roundRect(ix, iy, S2, S2, 36); c.fill(); c.stroke();
-  if (img) { c.save(); c.beginPath(); c.roundRect(ix, iy, S2, S2, 36); c.clip(); const gal = l.photo.startsWith('data:'); const k = gal ? Math.max(S2 / img.width, S2 / img.height) : Math.min(S2 / img.width, S2 / img.height) * 0.92; c.drawImage(img, ix + (S2 - img.width * k) / 2, iy + (S2 - img.height * k) / 2, img.width * k, img.height * k); c.restore(); }
-  c.fillStyle = '#1f1c24'; c.font = `400 64px ${F}`; c.fillText(`${l.to}에게`, W / 2, 780);
-  c.fillStyle = '#6a6380'; c.font = `400 42px ${F}`; c.fillText('정중한 데이트를 신청합니다', W / 2, 850);
-  c.textAlign = 'left'; let y = 940;
-  const row = (t, v) => { c.strokeStyle = '#ddd7e8'; c.lineWidth = 3; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(130, y - 44); c.lineTo(W - 130, y - 44); c.stroke(); c.setLineDash([]); c.fillStyle = '#6a6380'; c.font = `400 34px ${F}`; c.fillText(t, 130, y); y += 54; c.fillStyle = '#1f1c24'; c.font = `600 40px 'IBM Plex Sans KR',sans-serif`; y = wrapText(c, v, 130, y, W - 260, 54) + 34; };
-  row('데이트 날짜', ivDateText(l.date)); row('만남 장소 및 시간', l.place); if (l.msg) row('기대의 한마디', l.msg);
-  c.textAlign = 'right'; c.fillStyle = '#1f1c24'; c.font = `400 46px ${F}`; c.fillText(`- ${l.fromNick || ''} 드림`, W - 130, Math.min(H - 130, y + 20));
+  const gal = l.photo.startsWith('data:');
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = W;
+  const wrap = (txt, font, maxW) => { c.font = font; const out = []; let s = ''; for (const ch of String(txt)) { const t = s + ch; if (c.measureText(t).width > maxW && s) { out.push(s); s = ch; } else s = t; } out.push(s); return out; };
+  const rows = [['데이트 날짜', ivDateText(l.date)], ['만남 장소 및 시간', l.place]]; if (l.msg) rows.push(['기대의 한마디', l.msg]);
+  const MX = 150, MW = W - MX * 2, TW = MW - 80;
+  const prep = rows.map(([t, v]) => ({ t, ls: wrap(v, `600 40px ${B}`, TW) }));
+  const memoH = 50 + prep.reduce((n, r) => n + 50 + r.ls.length * 54 + 36, 0);
+  const PY = 190, PH = 700, MY = PY + PH + 200, H = MY + memoH + 190;
+  cv.height = H;
+  c.fillStyle = '#f4f1fb'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#1f1c24'; c.lineWidth = 3; c.strokeRect(50, 50, W - 100, H - 100);
+  c.textBaseline = 'alphabetic';
+  // 마스킹테이프
+  c.save(); c.translate(W / 2, 100); c.rotate(-0.04); c.fillStyle = 'rgba(190,176,230,.85)'; c.fillRect(-110, -26, 220, 64); c.restore();
+  // 폴라로이드
+  c.save(); c.translate(W / 2, PY + PH / 2); c.rotate(-0.035);
+  c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 3; c.fillRect(-300, -PH / 2, 600, PH); c.strokeRect(-300, -PH / 2, 600, PH);
+  c.fillStyle = '#ebe6f8'; c.fillRect(-270, -PH / 2 + 30, 540, 520); c.strokeRect(-270, -PH / 2 + 30, 540, 520);
+  if (img) { c.save(); c.beginPath(); c.rect(-270, -PH / 2 + 30, 540, 520); c.clip(); const k = gal ? Math.max(540 / img.width, 520 / img.height) : Math.min(540 / img.width, 520 / img.height) * 0.94; c.drawImage(img, -img.width * k / 2, -PH / 2 + 30 + 260 - img.height * k / 2, img.width * k, img.height * k); c.restore(); }
+  c.fillStyle = '#1f1c24'; c.font = `400 64px ${F}`; c.textAlign = 'center'; c.fillText(`${l.to}에게`, 0, PH / 2 - 52);
+  c.restore();
+  c.textAlign = 'center'; c.fillStyle = '#6a6380'; c.font = `400 46px ${F}`; c.fillText('정중한 데이트를 신청합니다', W / 2, PY + PH + 90);
+  // 메모지
+  c.fillStyle = '#fffdf9'; c.strokeStyle = '#1f1c24'; c.lineWidth = 3; c.beginPath(); c.roundRect(MX, MY, MW, memoH, 18); c.fill(); c.stroke();
+  let y = MY + 40; c.textAlign = 'left';
+  prep.forEach((r, i) => {
+    if (i) { c.strokeStyle = '#ddd7e8'; c.lineWidth = 2; c.beginPath(); c.moveTo(MX + 30, y - 4); c.lineTo(MX + MW - 30, y - 4); c.stroke(); y += 12; }
+    y += 40; c.fillStyle = '#6a6380'; c.font = `400 32px ${F}`; c.fillText(r.t, MX + 40, y); y += 14;
+    c.fillStyle = '#1f1c24'; c.font = `600 40px ${B}`; r.ls.forEach(s => { y += 54; c.fillText(s, MX + 40, y); }); y += 22;
+  });
+  c.textAlign = 'right'; c.fillStyle = '#1f1c24'; c.font = `400 48px ${F}`; c.fillText(`- ${l.fromNick || ''} 드림`, W - MX, MY + memoH + 90);
   const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
   if (!blob) { toast('저장하지 못했어요'); return; }
   const file = new File([blob], 'date-invitation.png', { type: 'image/png' });

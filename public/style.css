@@ -648,3 +648,15 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .briefWin { border: 2.5px solid var(--ink); border-radius: var(--sk); background: var(--card) var(--grain); padding: 14px 14px 16px; margin: 6px 0 14px; }
 .briefWin > :first-child { margin-top: 0; }
 .briefWin > .acts:last-child { margin-top: 12px; margin-bottom: 0; }
+
+/* 편지지: 폴라로이드 + 메모지 */
+.ltrCard { background: var(--sky) var(--grain); border-radius: 6px; padding: 26px 16px 20px; }
+.ltrCard .lcTape { position: absolute; top: -12px; left: 50%; width: 92px; height: 28px; margin-left: -46px; background: var(--skym); opacity: .9; transform: rotate(-3deg); }
+.ltrCard .lcPolaroid { background: var(--card); border: 2.5px solid var(--ink); padding: 10px 10px 8px; width: 78%; margin: 0 auto; transform: rotate(-2deg); }
+.ltrCard .lcPhoto { width: 100%; aspect-ratio: 1.04; margin: 0; border: 2px solid var(--ink); border-radius: 0; background: var(--lavs); }
+.ltrCard .lcPhoto img { width: 94%; height: 94%; }
+.ltrCard .lcTo { font: 400 26px/1.3 var(--hd); margin: 6px 0 0; text-align: center; }
+.ltrCard .lcLine { margin: 14px 0 12px; }
+.ltrCard .lcMemo { background: var(--card); border: 2.5px solid var(--ink); border-radius: 12px; text-align: left; }
+.ltrCard .lcMemo .lcRow { border-top: 2px solid var(--line); padding: 9px 12px; }
+.ltrCard .lcMemo .lcRow:first-child { border-top: 0; }
