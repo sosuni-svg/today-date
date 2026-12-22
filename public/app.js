@@ -6,7 +6,7 @@ import { planOutDay, costKRW, BIG, outAct } from './dayplan.js';
 import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
 import { CFOOD } from './foods.js';
 import { Q_GENERAL, Q_BALANCE, PENALTY_DEFAULT } from './qcards.js';
-import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
+import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, ANJU, ANJU_CATS, ANJU_CHEAP, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
 
 /* ---------- 도우미 ---------- */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -69,7 +69,7 @@ const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: []
 function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, pl: {}, editPl: false, resv: [], prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
 const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
-  food: { meal: defMeal(), kind: 'any', taste: 'any', wallet: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
+  food: { meal: defMeal(), kind: 'any', anju: 'all', taste: 'any', wallet: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
   wish: { place: 'out' }, bv: 'brief', cost: { payer: 'me', split: 'half' }, led: { payer: 'me', split: 'half' }, rec: { stars: 0, photos: [], editId: null }, open: {},
   trip: { where: 'AI 추천', go: '상관없음', days: '1박 2일', budget: '30~70만원', theme: ['힐링'] },
   survey: {}, fix: { sel: [], why: [] }, tfix: { sel: [], why: [] }, tripId: null, claimFor: null
@@ -112,6 +112,7 @@ function syncPressed() {
     b.setAttribute('aria-pressed', String(Array.isArray(v) ? v.includes(b.dataset.v) : v === b.dataset.v));
   });
   $$('[data-set="food.meal"]').forEach(b => { b.disabled = ui.food.target != null && b.dataset.v !== ui.food.meal; });
+  const dk = $('#foodDrink'); if (dk) dk.hidden = getCountry() !== 'KR'; const ac = $('#anjuRow'); if (ac) { ac.hidden = !drinkOn(); }
 }
 function onSet(b) {
   const [o, k] = b.dataset.set.split('.'), v = b.dataset.v, tgt = ui[o];
@@ -624,9 +625,21 @@ function allDislikes() {
   return { tags, custom };
 }
 function foodSet() { const c = getCountry(); return c !== 'KR' && CFOOD[c] ? { list: CFOOD[c].food, cheap: new Set(CFOOD[c].cheap) } : { list: FOOD, cheap: CHEAP }; }
+function drinkOn() { return ui.food.kind === 'drink' && getCountry() === 'KR'; }
 function candidates() {
   if (ui.food.wishOnly) return [...new Set(wishFoods().map(w => w.t))];
   const { tags, custom } = allDislikes(), mc = MEALC[ui.food.meal], { kind, taste, wallet } = ui.food;
+  if (drinkOn()) return ANJU.filter(([n, c, f, tg]) => {
+    if (ui.food.anju !== 'all' && c !== ui.food.anju) return false;
+    if (wallet === 'tight' && !ANJU_CHEAP.has(n)) return false;
+    if (wallet === 'rich' && ANJU_CHEAP.has(n)) return false;
+    if (taste === 'spicy' && f !== 's') return false;
+    if (taste === 'gentle' && f !== 'g') return false;
+    if (tags.has('매운 음식') && f === 's') return false;
+    if (tg && tg.split(',').some(x => tags.has(x))) return false;
+    if (custom.some(x => x && n.includes(x))) return false;
+    return true;
+  }).map(r => r[0]);
   const fs = foodSet();
   return fs.list.filter(([n, k, f, m, tg]) => {
     if (!m.includes(mc)) return false;
