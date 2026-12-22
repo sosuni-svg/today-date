@@ -1516,18 +1516,20 @@ const ctyBtns = () => LANG_COUNTRIES[getLang()].map(c => `<button data-act="cty"
 const SHORT = { en: { 아침: 'Bkfst', 오전: 'AM', 점심: 'Lunch', 오후: 'PM', 저녁: 'Dinner', 밤: 'Night' }, ja: { 아침: '朝', 오전: '午前', 점심: '昼', 오후: '午後', 저녁: '夕', 밤: '夜' }, zh: { 아침: '早', 오전: '上午', 점심: '午', 오후: '下午', 저녁: '晚', 밤: '夜' } };
 const cellShort = s => (SHORT[getLang()] || {})[s] || s;
 function renderLang() {
-  document.querySelectorAll('#langSel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === getLang())));
+  document.querySelectorAll('#langSel button, #a2LangSel button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === getLang())));
   const many = LANG_COUNTRIES[getLang()].length > 1;
   $('#ctyBox').hidden = !many;
   if (many) $('#ctySel').innerHTML = ctyBtns();
+  $('#a2Cty').hidden = !many; if (many) $('#a2Cty').innerHTML = ctyBtns();
 }
 async function changeLang(l) {
   if (l === getLang()) return;
   await setLang(l);
   renderLang();
-  if (LANG_COUNTRIES[l].length > 1) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
+  if (LANG_COUNTRIES[l].length > 1 && $('#a2hs').hidden) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
 }
 const acts = {
+  a2lang: b => { const p = $('#a2Lang'); p.hidden = !p.hidden; b.setAttribute('aria-expanded', String(!p.hidden)); },
   lang: b => changeLang(b.dataset.v),
   cty: b => { setCountry(b.dataset.v); renderLang(); if (!$('#modal').hidden) closeModal(); toast(COUNTRIES[b.dataset.v][getLang()]); },
   font: b => setFont(b.dataset.v),

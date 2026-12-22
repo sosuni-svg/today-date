@@ -541,3 +541,10 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .menu .mbtn svg:first-child { width: 30px; height: 30px; }
 .menu .mbtn svg:last-child { width: 24px; height: 24px; justify-self: end; }
 .menu .mbtn span { text-align: center; }
+
+/* 홈 화면 추가 창: 오른쪽 위 작은 지구본(언어·나라) */
+.sheet { position: relative; }
+.globeBtn { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--mute); background: transparent; border: 0; padding: 0; }
+.globeBtn svg { width: 22px; height: 22px; }
+.globeBtn[aria-expanded=true] { background: var(--lavs); color: var(--ink); }
+.a2lang { margin: 0 0 12px; padding: 10px 0 2px; display: grid; gap: 8px; }
