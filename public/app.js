@@ -98,7 +98,7 @@ async function copy(text) {
 function startMsg(m) { $('#startMsg').textContent = m || ''; }
 function showStage(s) { $('#v-load').hidden = s !== 'load'; $('#v-start').hidden = s !== 'start'; $('#app').hidden = s !== 'app'; }
 function setTab(t) {
-  ui.tab = t;
+  ui.tab = t; if (typeof cheekReset === 'function') cheekReset();
   $$('.tabv').forEach(v => { v.hidden = v.id !== 't-' + t; });
   $$('.tabs button').forEach(b => { if (b.dataset.tab === (t === 'date' ? 'home' : t === 'trip' || t === 'croul' || t === 'invite' || t === 'pet' || t === 'qcard' ? 'content' : t === 'wish' ? 'home' : t)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (t === 'brief') { $('#briefDot').hidden = true; setBv(ui.bv || 'brief'); }
@@ -2108,6 +2108,7 @@ async function petBuildImgs() {
   pet.urls = { dogN: await petImage('dog', st, false), catN: await petImage('cat', st, false), dogH: await petImage('dog', st, true), catH: await petImage('cat', st, true) };
 }
 function petSyncUi() {
+  cheekReset();
   $$('[data-pet-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petMode === pet.mode)));
   $$('[data-pet-who]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petWho === pet.who)));
   $$('[data-pet-frame]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petFrame === pet.frame)));
@@ -2168,7 +2169,7 @@ async function initPet() {
       if (pet.down) petMove(e);
     });
     const up = e => { if (pet.feat === 'cheek' && !chAdj()) { cheekUp(e); return; } if (e && pet.ptrs.has(e.pointerId)) { pet.ptrs.delete(e.pointerId); petSaveAdj(); } pet.down = false; pet.last = null; clearTimeout(pet.t); pet.t = setTimeout(petRest, 500); };
-    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up); st.addEventListener('lostpointercapture', e => { if (pet.feat === 'cheek' && !chAdj()) cheekUp(e); });
     $('#t-pet').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.petFeat) { pet.feat = b.dataset.petFeat; petSyncUi(); if (pet.feat === 'pet') petShowNormal(); }
@@ -2252,10 +2253,20 @@ function cheekDraw() {
     tri(V[p00], V[p10], V[p01], s(p00), s(p10), s(p01)); tri(V[p10], V[p11], V[p01], s(p10), s(p11), s(p01));
   }
 }
+/* 손가락이 떼어졌는데 이벤트를 못 받은 경우(아이폰 제스처 등)를 대비해 늘 깨끗하게 되돌려요 */
+function cheekReset() {
+  if (ch.raf) { cancelAnimationFrame(ch.raf); ch.raf = 0; }
+  ch.grabs.clear(); ch.springs = [];
+  try { cheekDraw(); } catch (e) {}
+}
 function cheekLoop() {
-  const now = performance.now(); ch.springs = ch.springs.filter(sp => now - sp.t0 < 1300);
-  cheekDraw();
-  ch.raf = (ch.grabs.size || ch.springs.length) ? requestAnimationFrame(cheekLoop) : 0;
+  ch.raf = 0;
+  try {
+    const now = performance.now(); ch.springs = ch.springs.filter(sp => now - sp.t0 < 1300);
+    ch.grabs.forEach((g, id) => { if (now - (g.t || now) > 5000) { ch.grabs.delete(id); const d = cheekDisp(g); if (d.x || d.y) ch.springs.push({ c: g.p0, d, t0: now }); } });
+    cheekDraw();
+    if (ch.grabs.size || ch.springs.length) ch.raf = requestAnimationFrame(cheekLoop);
+  } catch (e) { ch.grabs.clear(); ch.springs = []; }
 }
 const cheekKick = () => { if (!ch.raf) ch.raf = requestAnimationFrame(cheekLoop); };
 function cheekPt(e) { const r = $('#petCv').getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; }
@@ -2265,9 +2276,10 @@ function cheekDown(e) {
   const a = ch.src.getContext('2d').getImageData(Math.min(CH_S - 1, Math.floor(p.x * CH_S)), Math.min(CH_S - 1, Math.floor(p.y * CH_S)), 1, 1).data[3];
   if (a < 40 || !chHit(p)) return;
   try { $('#petStage').setPointerCapture(e.pointerId); } catch (x) {}
-  ch.grabs.set(e.pointerId, { p0: p, cur: p }); cheekKick();
+  if (e.isPrimary) { ch.grabs.clear(); ch.springs = []; }
+  ch.grabs.set(e.pointerId, { p0: p, cur: p, t: performance.now() }); cheekKick();
 }
-function cheekMove(e) { const g = ch.grabs.get(e.pointerId); if (!g) return; g.cur = cheekPt(e); cheekKick(); }
+function cheekMove(e) { const g = ch.grabs.get(e.pointerId); if (!g) return; g.cur = cheekPt(e); g.t = performance.now(); cheekKick(); }
 function cheekUp(e) {
   const g = e && ch.grabs.get(e.pointerId); if (!g) return;
   ch.grabs.delete(e.pointerId); const d = cheekDisp(g);
