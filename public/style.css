@@ -7,6 +7,7 @@
   --mute: light-dark(#6f6878, #b5aec0);
   --lav: light-dark(#1f1c24, #f1eff4);      /* 채운 버튼·선택 = 먹색 */
   --lavd: light-dark(#000000, #cfc8dc);
+  --homec: light-dark(#f7c9a6, #8a5f3c); --homeon: light-dark(#2b1a0c, #fff2e6); --unkc: light-dark(#d9d7df, #4a4756);
   --lavs: light-dark(#ebe6f8, #39334a);     /* 연라벤더 */
   --onlav: light-dark(#ffffff, #19181d);
   --sky: light-dark(#f4f1fb, #2b2836);      /* 더 연한 라벤더 */
@@ -436,3 +437,12 @@ body.noscroll { overflow: hidden; }
 .eyeFoot .big { flex: 1.4; }
 
 .eyeGrid button[data-j="-1"] canvas { background: transparent; }
+
+/* 어디서 놀아요: 밖/집/아직 몰라 색 구분 + 하나씩 수정 */
+.cell.in.pl-home { background: var(--homec); border-color: var(--homec); color: var(--homeon); }
+.cell.in.pl-unk { background: var(--unkc); border: 2px dashed var(--ink); color: var(--ink); }
+.plchips button[data-v=home][aria-pressed=true] { background: var(--homec); border-color: var(--homec); color: var(--homeon); }
+.plchips button[data-v=unk][aria-pressed=true] { background: var(--unkc); border: 2px dashed var(--ink); color: var(--ink); }
+.plEdit { font: 400 12px/1 inherit; font-size: 12px; font-weight: 400; color: var(--mute); background: none; border: 0; padding: 4px 6px; margin-left: 6px; min-height: 0; text-decoration: underline; cursor: pointer; }
+.plEdit[aria-pressed=true] { color: var(--ink); font-weight: 600; }
+.cell.editable { outline: 2px dashed var(--mute); outline-offset: 2px; }

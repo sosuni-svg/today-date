@@ -34,7 +34,7 @@ const slotShort = p => `${P(p).d + 1}일차 ${SLOTS[P(p).i].short}`;
 
 /* ---------- 상태 ---------- */
 const S = { st: null, uid: null, code: null, couple: null, plan: null, trips: [], briefs: [], wish: [], costs: [], wx: null, subs: [], planInit: false };
-function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, mix: null, sw: null, prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
+function freshSetup() { return { start: ymd(), days: 1, s: null, e: null, wake: {}, mode: 'range', wakeDay: null, place: null, pl: {}, editPl: false, prefs: [{ mood: null, budget: null }], wx: true, occasion: null }; }
 const ui = {
   tab: 'home', setup: freshSetup(), showSetup: false,
   food: { meal: defMeal(), kind: 'any', taste: 'any', wallet: 'any', target: null, wishOnly: false }, wheel: [], foodPick: null,
@@ -90,8 +90,7 @@ function onSet(b) {
   } else tgt[k] = v;
   if (o === 'setup') {
     const s = ui.setup;
-    if (k === 'place' && v !== 'mix') { s.mix = null; s.sw = null; if (s.mode === 'switch') s.mode = 'range'; }
-    if (k === 'mix') { s.sw = null; s.mode = s.e != null ? 'switch' : 'range'; }
+    if (k === 'place') s.pl = {};
     renderSetup();
   }
   syncPressed();
@@ -222,28 +221,22 @@ function isSkipped(p, s = su()) { const { d, i } = P(p); return d > 0 && s.wake[
 function rangeEnd(s = su()) { return s.e != null ? s.e : s.s; }
 function rangeList(s = su()) { if (s.s == null) return []; const out = []; for (let p = s.s; p <= rangeEnd(s); p++) if (!isSkipped(p, s)) out.push(p); return out; }
 function rangeDays(s = su()) { return [...new Set(rangeList(s).map(p => P(p).d))]; }
-function placeAt(p, s = su()) {
-  if (s.place !== 'mix') return s.place;
-  const first = s.mix === 'homeFirst' ? 'home' : 'out', second = first === 'home' ? 'out' : 'home';
-  return s.sw != null && p >= s.sw ? second : first;
-}
+function placeAt(p, s = su()) { return s.pl[p] || s.place; }
+const PL_NEXT = { out: 'home', home: 'unk', unk: 'out' }, PL_LAB = { out: '밖', home: '집', unk: '몰라' };
 function tapCell(p) {
   const s = su(), { d, i } = P(p);
+  if (s.editPl) {
+    if (!rangeList().includes(p)) { toast('고른 시간 안의 칸을 눌러요'); return; }
+    if (SLOTS[i].meal) { toast('식사 칸은 바꾸지 않아도 돼요'); return; }
+    s.pl[p] = PL_NEXT[placeAt(p)]; renderSetup(); return;
+  }
   if (s.mode === 'wake') {
     if (d !== s.wakeDay) { toast(`${s.wakeDay + 1}일차 칸에서 골라요`); return; }
     s.wake[d] = i; s.mode = 'range'; s.wakeDay = null;
-    if (s.sw != null && !rangeList().includes(s.sw)) s.sw = null;
-  } else if (s.mode === 'switch') {
-    const r = rangeList();
-    if (!r.includes(p)) { toast('고른 시간 안의 칸을 눌러요'); return; }
-    if (p === r[0]) { toast('첫 칸 다음 칸부터 골라요'); return; }
-    s.sw = p; s.mode = 'range';
   } else {
-    if (s.s == null || s.e != null) { s.s = p; s.e = null; s.sw = null; }
+    if (s.s == null || s.e != null) { s.s = p; s.e = null; s.pl = {}; }
     else if (p < s.s) s.s = p;
     else s.e = p;
-    if (s.sw != null && !rangeList().includes(s.sw)) s.sw = null;
-    if (s.place === 'mix' && s.mix && s.sw == null && s.e != null) s.mode = 'switch';
   }
   renderSetup();
 }
@@ -258,7 +251,6 @@ function rmDay() {
   const max = s.days * 6 - 1;
   if (s.s != null && s.s > max) { s.s = null; s.e = null; }
   if (s.e != null && s.e > max) s.e = max;
-  if (s.sw != null && (s.sw > max || !rangeList().includes(s.sw))) s.sw = null;
   if (s.mode === 'wake' && s.wakeDay >= s.days) { s.mode = 'range'; s.wakeDay = null; }
   renderSetup();
 }
@@ -266,13 +258,13 @@ function sleepToggle(d) {
   const s = su();
   if (s.mode === 'wake' && s.wakeDay === d) { s.mode = 'range'; s.wakeDay = null; }
   else if (s.wake[d] != null) { delete s.wake[d]; s.mode = 'range'; }
-  else { s.mode = 'wake'; s.wakeDay = d; }
+  else { s.mode = 'wake'; s.wakeDay = d; s.editPl = false; }
   renderSetup();
 }
 function guideText() {
   const s = su();
   if (s.mode === 'wake') return `${s.wakeDay + 1}일차에 일어날 칸을 눌러요. 그 앞 칸은 건너뛰어요.`;
-  if (s.mode === 'switch') return s.mix === 'homeFirst' ? '밖으로 나갈 칸을 눌러요' : '집으로 들어올 칸을 눌러요';
+  if (s.editPl) return '칸을 누르면 밖 → 집 → 아직 몰라 순서로 바뀌어요';
   if (s.s == null) return '같이 있을 시작 칸을 눌러요';
   if (s.e == null) return `${slotShort(s.s)}부터! 이제 끝 칸을 눌러요`;
   return `${slotShort(s.s)} → ${slotShort(s.e)} · 다시 고르려면 아무 칸이나 눌러요`;
@@ -287,13 +279,12 @@ function renderTrack() {
     h += '</div><div class="cells">';
     SLOTS.forEach((S0, i) => {
       const p = d * 6 + i, skip = isSkipped(p), inR = r.has(p);
-      const cls = ['cell', S0.meal ? 'meal' : 'act', inR ? 'in' : '', skip ? 'skip' : '', (picking || (s.mode === 'switch' && inR)) ? 'pick' : ''].join(' ');
+      const cls = ['cell', S0.meal ? 'meal' : 'act', inR ? 'in' : '', skip ? 'skip' : '', picking ? 'pick' : '', (inR && !S0.meal && s.place) ? 'pl-' + placeAt(p) : '', (s.editPl && inR && !S0.meal) ? 'editable' : ''].join(' ');
       let bd = '';
       if (skip) bd = 'zzz';
-      else if (p === s.sw) bd = s.mix === 'homeFirst' ? '밖으로' : '집으로';
       else if (p === s.s) bd = '시작';
       else if (s.e != null && p === s.e) bd = '끝';
-      const sub = S0.meal ? '식사' : (inR && s.place && (s.place !== 'mix' || s.mix)) ? (placeAt(p) === 'home' ? '집' : '밖') : '활동';
+      const sub = S0.meal ? '식사' : (inR && s.place) ? PL_LAB[placeAt(p)] : '활동';
       h += `<button class="${cls}" data-p="${p}" aria-pressed="${inR}" aria-label="${d + 1}일차 ${S0.label}${bd ? ' ' + bd : ''}"><span class="t">${S0.short}</span><span class="sub">${sub}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`;
     });
     h += '</div></div>';
@@ -314,23 +305,15 @@ function setupIssue() {
   if (s.s == null) return '시간표에서 칸을 골라요.';
   if (!r.length) return '고른 칸이 모두 늦잠이에요.';
   if (!s.place) return '어디서 놀지 골라요.';
-  if (s.place === 'mix') {
-    if (r.length < 2) return '섞으려면 두 칸 이상 골라요.';
-    if (!s.mix) return '어떻게 섞을지 골라요.';
-    if (s.sw == null) return s.e == null ? '끝 칸까지 골라요.' : '시간표에서 바뀌는 칸을 눌러요.';
-  }
   for (const d of rangeDays()) if (!s.prefs[d] || !s.prefs[d].mood || !s.prefs[d].budget) return `${rangeDays().length > 1 ? d + 1 + '일차 ' : ''}무드와 예산을 골라요.`;
   return '';
 }
 function renderSetup() {
   const s = su();
   renderTrack();
-  $('#mixBox').hidden = s.place !== 'mix';
-  const mg = $('#mixGuide');
-  if (s.place === 'mix') {
-    const second = s.mix === 'homeFirst' ? '밖에서' : '집에서';
-    mg.innerHTML = !s.mix ? '어떻게 섞을지 골라요.' : s.sw != null ? `${esc(slotShort(s.sw))}부터 ${second} <button class="stop" data-act="reSwitch">다시 고르기</button>` : s.e == null ? '먼저 시간표에서 끝 칸까지 골라요.' : esc(guideText());
-  }
+  const pe = $('#bPlEdit'), pg = $('#plGuide');
+  pe.setAttribute('aria-pressed', String(!!s.editPl)); pe.textContent = s.editPl ? '수정 끝내기' : '하나씩 눌러서 수정하기';
+  pg.hidden = true;
   renderPrefs();
   const issue = setupIssue(), hasAct = rangeList().some(p => !SLOTS[P(p).i].meal);
   $('#setupMsg').textContent = issue;
@@ -387,16 +370,20 @@ function makePlan(wishOnly) {
   for (const p of slots) {
     const { d, i } = P(p), S0 = SLOTS[i];
     if (S0.meal) { items['s' + p] = { type: 'meal', meal: S0.meal }; continue; }
-    const place = placeAt(p);
+    let place = placeAt(p); if (place === 'unk') place = badDay(d) ? 'home' : (Math.random() < .65 ? 'out' : 'home');
     const wi = wishes.findIndex(w => !w.place || w.place === place);
     if (wi >= 0) { const w = wishes.splice(wi, 1)[0]; used.add(w.t); items['s' + p] = { type: 'act', place, t: w.t, d: w.memo || '위시리스트에서 골랐어요.', c: '', wish: w.id }; fromWish++; continue; }
     items['s' + p] = { type: 'act', place, ...pickAct(place, s.prefs[d], S0.time, used, { done, indoor: badDay(d) }) };
   }
   const wx = {};
   for (const d of [...new Set(slots.map(p => P(p).d))]) { const w = wxOf(dateOf(d)); if (w && w.label) wx[d] = (w.bad && s.wx ? '실내 위주 · ' : '') + w.label; }
-  return { slots, items, prefs: s.prefs.map(x => ({ ...x })), days: s.days, place: s.place, mix: s.mix, sw: s.sw, wake: { ...s.wake }, startDate: s.start, occasion: s.occasion || '', wx, fromWish, date: ymd(), createdAt: Date.now(), at: Date.now(), by: S.uid, note: '', prev: null };
+  return { slots, items, prefs: s.prefs.map(x => ({ ...x })), days: s.days, place: s.place, wake: { ...s.wake }, startDate: s.start, occasion: s.occasion || '', wx, fromWish, date: ymd(), createdAt: Date.now(), at: Date.now(), by: S.uid, note: '', prev: null };
 }
-function placeText(pl) { return pl.place === 'mix' ? (pl.mix === 'homeFirst' ? '집 → 밖' : '밖 → 집') : PLACES[pl.place] || ''; }
+function placeText(pl) {
+  if (pl.place === 'mix') return pl.mix === 'homeFirst' ? '집 → 밖' : '밖 → 집'; // 예전 계획
+  const seq = []; (pl.slots || []).forEach(p => { const it = pl.items && pl.items['s' + p]; if (it && it.type === 'act' && seq[seq.length - 1] !== it.place) seq.push(it.place); });
+  return seq.length ? seq.map(x => PLACES[x] || '').join(' → ') : (PLACES[pl.place] || '');
+}
 function planRangeText(pl) { const a = pl.slots[0], b = pl.slots[pl.slots.length - 1]; return `${slotShort(a)}${a !== b ? ' → ' + slotShort(b) : ''} · ${placeText(pl)}`; }
 function dislikeText() { const { tags, custom } = allDislikes(); return [...tags, ...custom].join(', ') || '없음'; }
 function aiPlanPrompt(pl) {
@@ -1364,7 +1351,7 @@ const byId = {
   bLeave: b => confirm2(b, '정말 나갈까요? 한 번 더 누르기', () => leaveLocal('공간에서 나왔어요. 같은 초대코드로 언제든 다시 들어올 수 있어요.'))
 };
 const acts = {
-  sleep: b => sleepToggle(+b.dataset.d), rmDay, addDay, reSwitch: () => { ui.setup.sw = null; ui.setup.mode = 'switch'; renderSetup(); },
+  sleep: b => sleepToggle(+b.dataset.d), rmDay, addDay, plEdit: () => { const s = ui.setup; if (!s.editPl) { if (!s.place) { toast('먼저 밖에서/집에서/아직 몰라 중에 골라요'); return; } if (!rangeList().some(p => !SLOTS[P(p).i].meal)) { toast('시간표에서 시간을 먼저 골라요'); return; } s.mode = 'range'; s.wakeDay = null; } s.editPl = !s.editPl; renderSetup(); },
   newPlan: () => { ui.showSetup = true; renderPlanView(); $('#setup').scrollIntoView({ behavior: smooth() }); },
   aiReplan, rerollP: b => rerollP(+b.dataset.p), spinFor: b => spinFor(+b.dataset.p),
   confirmFood, spinAgain: spin, clearTarget: () => { ui.food.target = null; renderFoodTarget(); renderFoodResult(); },

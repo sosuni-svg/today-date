@@ -76,12 +76,9 @@
     <div class="track" id="track"></div>
     <p class="small">밤 칸에는 늦게까지 하는 곳이나 집에서 할 수 있는 것만 넣어요. 둘째 날부터는 <b>늦잠</b>을 눌러 일어날 칸을 고를 수 있어요.</p>
 
-    <p class="lab">어디서 놀아요?</p>
-    <div class="chips"><button data-set="setup.place" data-v="out">밖에서</button><button data-set="setup.place" data-v="home">집에서</button><button data-set="setup.place" data-v="mix">섞어서</button></div>
-    <div id="mixBox" hidden>
-      <div class="chips sub"><button data-set="setup.mix" data-v="homeFirst">집에 있다가 나가기</button><button data-set="setup.mix" data-v="outFirst">밖에 있다가 들어오기</button></div>
-      <p class="guide sm" id="mixGuide"></p>
-    </div>
+    <p class="lab">어디서 놀아요? <button type="button" class="plEdit" id="bPlEdit" data-act="plEdit" aria-pressed="false">하나씩 눌러서 수정하기</button></p>
+    <div class="chips plchips"><button data-set="setup.place" data-v="out">밖에서</button><button data-set="setup.place" data-v="home">집에서</button><button data-set="setup.place" data-v="unk">아직 몰라</button></div>
+    <p class="guide sm" id="plGuide" hidden></p>
 
     <div id="prefs"></div>
     <div class="acts"><button class="big" id="bDecide" disabled>정해줘!</button><button class="ghost" id="bDecideAI" disabled>AI한테 짜달라기</button><button class="ghost" id="bDecideWish" disabled>위시에서만 뽑기</button><button class="ghost" id="bBackPlan" hidden>지금 계획으로 돌아가기</button></div>
