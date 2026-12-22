@@ -5,6 +5,8 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Firebase 웹 키(AIza…)는 공개해도 되는 값이라, 이 파일만 비밀키 검사에서 빼요.
+  SECRETS_SCAN_OMIT_PATHS = "public/config.js"
 
 [functions]
   node_bundler = "esbuild"
