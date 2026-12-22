@@ -2086,7 +2086,21 @@ async function initPet() {
 
 /* ---------- 볼따구 늘리기 ---------- */
 const ch = { src: null, key: '', grabs: new Map(), springs: [], raf: 0, N: 18, ctx: null };
-const CH_S = 640, CH_MAX = 0.2, CH_SIG = 0.16;
+const CH_S = 640, CH_MAX = 0.13, CH_SIG = 0.12;
+const CH_ZONE = {
+  dog: { eyes: [[.426, .532], [.668, .488]], eyeR: .085, cheeks: [[.33, .55, .07], [.73, .53, .07]] },
+  cat: { eyes: [[.300, .501], [.538, .547]], eyeR: .085, cheeks: [[.28, .56, .07], [.66, .57, .07]] },
+  photo: { eyes: [[.34, .45], [.66, .45]], eyeR: .12, cheeks: [[.26, .64, .12], [.74, .64, .12]] }
+};
+const chZone = () => CH_ZONE[pet.mode === 'photo' ? 'photo' : pet.who];
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function chMask(u, v) {
+  const z = chZone();
+  let near = 0; for (const [cx, cy, r] of z.cheeks) near = Math.max(near, 1 - sstep(r * 1.0, r * 2.4, Math.hypot(u - cx, v - cy)));
+  let keep = 1; for (const [ex, ey] of z.eyes) keep *= sstep(z.eyeR, z.eyeR * 1.9, Math.hypot(u - ex, v - ey));
+  return near * keep;
+}
+const chHit = p => chZone().cheeks.some(([cx, cy, r]) => Math.hypot(p.x - cx, p.y - cy) < r * 1.3);
 async function cheekPrep() {
   const key = [pet.mode, pet.who, pet.frame, pet.photo && pet.photo.length, JSON.stringify(pet.adj), pet.key].join('|');
   if (ch.key === key && ch.src) { cheekDraw(); return; }
@@ -2106,7 +2120,9 @@ async function cheekPrep() {
 }
 function cheekField(u, v) {
   let dx = 0, dy = 0;
-  const add = (cx, cy, ddx, ddy) => { const w = Math.exp(-((u - cx) ** 2 + (v - cy) ** 2) / (2 * CH_SIG * CH_SIG)); dx += ddx * w; dy += ddy * w; };
+  const mk = chMask(u, v);
+  if (mk <= 0) return [0, 0];
+  const add = (cx, cy, ddx, ddy) => { const w = Math.exp(-((u - cx) ** 2 + (v - cy) ** 2) / (2 * CH_SIG * CH_SIG)) * mk; dx += ddx * w; dy += ddy * w; };
   ch.grabs.forEach(g => { const d = cheekDisp(g); add(g.p0.x, g.p0.y, d.x, d.y); });
   const now = performance.now();
   ch.springs.forEach(sp => { const t = (now - sp.t0) / 1000, f = Math.exp(-5.2 * t) * Math.cos(15 * t); add(sp.c.x, sp.c.y, sp.d.x * f, sp.d.y * f); });
@@ -2149,7 +2165,7 @@ function cheekDown(e) {
   if (!ch.src) return; const p = cheekPt(e);
   if (p.x < 0 || p.y < 0 || p.x > 1 || p.y > 1) return;
   const a = ch.src.getContext('2d').getImageData(Math.min(CH_S - 1, Math.floor(p.x * CH_S)), Math.min(CH_S - 1, Math.floor(p.y * CH_S)), 1, 1).data[3];
-  if (a < 40) return;
+  if (a < 40 || !chHit(p)) return;
   try { $('#petStage').setPointerCapture(e.pointerId); } catch (x) {}
   ch.grabs.set(e.pointerId, { p0: p, cur: p }); cheekKick();
 }
