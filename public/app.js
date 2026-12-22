@@ -2012,7 +2012,7 @@ function petSyncUi() {
   const ck = pet.feat === 'cheek';
   $$('[data-pet-feat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petFeat === pet.feat)));
   $('#petTitle').textContent = ck ? '볼따구 늘리기' : '짝꿍 쓰다듬기'; $('#petCntBox').hidden = ck; $('#petStage').classList.toggle('cheek', ck);
-  if (ck) { pet.adjusting = false; $('#petAdjRow').hidden = true; $('#petImg').hidden = true; $('#petSvg').setAttribute('hidden', ''); $('#petCv').hidden = false; $('#petHint').textContent = '볼을 잡고 쭉 늘려 보세요'; } else $('#petCv').hidden = true;
+  if (ck) { const adj = pet.mode === 'photo' && pet.adjusting; $('#petImg').hidden = true; $('#petSvg').toggleAttribute('hidden', !adj); $('#petCv').hidden = adj; if (!adj) $('#petHint').textContent = '머리를 잡고 쭉 늘려 보세요'; } else $('#petCv').hidden = true;
   $('#petN').textContent = pet.n;
   if (pet.mode === 'photo') petRenderSvg(); else $('#petStage').querySelectorAll('.ph').forEach(x => x.remove());
   if (ck) cheekPrep();
@@ -2043,13 +2043,13 @@ async function initPet() {
     pet.ready = true;
     const st = $('#petStage');
     st.addEventListener('pointerdown', e => {
-      if (pet.feat === 'cheek') { cheekDown(e); return; }
+      if (pet.feat === 'cheek' && !chAdj()) { cheekDown(e); return; }
       if (pet.mode === 'photo' && !pet.photo) { $('#petFile').click(); return; }
       if (pet.mode === 'photo' && pet.adjusting) { pet.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { st.setPointerCapture(e.pointerId); } catch (x) {} pet.pd = null; return; }
       pet.down = true; pet.last = { x: e.clientX, y: e.clientY }; try { st.setPointerCapture(e.pointerId); } catch (x) {} petMove(e);
     });
     st.addEventListener('pointermove', e => {
-      if (pet.feat === 'cheek') { cheekMove(e); return; }
+      if (pet.feat === 'cheek' && !chAdj()) { cheekMove(e); return; }
       if (pet.mode === 'photo' && pet.adjusting && pet.ptrs.has(e.pointerId)) {
         const prev = pet.ptrs.get(e.pointerId), k = 300 / ($('#petSvg').getBoundingClientRect().width || 300);
         if (pet.ptrs.size >= 2) {
@@ -2062,7 +2062,7 @@ async function initPet() {
       }
       if (pet.down) petMove(e);
     });
-    const up = e => { if (pet.feat === 'cheek') { cheekUp(e); return; } if (e && pet.ptrs.has(e.pointerId)) { pet.ptrs.delete(e.pointerId); petSaveAdj(); } pet.down = false; pet.last = null; clearTimeout(pet.t); pet.t = setTimeout(petRest, 500); };
+    const up = e => { if (pet.feat === 'cheek' && !chAdj()) { cheekUp(e); return; } if (e && pet.ptrs.has(e.pointerId)) { pet.ptrs.delete(e.pointerId); petSaveAdj(); } pet.down = false; pet.last = null; clearTimeout(pet.t); pet.t = setTimeout(petRest, 500); };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     $('#t-pet').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -2091,8 +2091,9 @@ const CH_ZONE = { dog: { yb: .56 }, cat: { yb: .57 }, photo: { yb: .62 } };
 const chZone = () => CH_ZONE[pet.mode === 'photo' ? 'photo' : pet.who];
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /* 머리(눈 포함)만 움직이고 몸통은 고정: 목 아래로 갈수록 영향이 0 */
-function chMask(u, v) { return 1 - sstep(chZone().yb - .07, chZone().yb + .05, v); }
-const chHit = p => p.y < chZone().yb;
+const chAdj = () => pet.mode === 'photo' && pet.adjusting;
+function chMask(u, v) { if (pet.mode === 'photo') return 1; return 1 - sstep(chZone().yb - .07, chZone().yb + .05, v); }
+const chHit = p => pet.mode === 'photo' || p.y < chZone().yb;
 async function cheekPrep() {
   const key = [pet.mode, pet.who, pet.frame, pet.photo && pet.photo.length, JSON.stringify(pet.adj), pet.key].join('|');
   if (ch.key === key && ch.src) { cheekDraw(); return; }
