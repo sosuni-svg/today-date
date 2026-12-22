@@ -486,18 +486,15 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 
 /* ===== v2 강조 효과 (시안에서 셀 구성·선택 강조만 차용) ===== */
 :root { --glow: light-dark(rgba(124,100,200,.28), rgba(167,139,250,.38)); --glow2: light-dark(rgba(124,100,200,.14), rgba(167,139,250,.16)); --lavg: light-dark(#8b73d9, #a78bfa); }
-/* 공통(은은): 선택된 것에만 빛 + 탭 선택 원 */
-.cell.in, .chips button[aria-pressed=true], .big { box-shadow: 0 0 0 3px var(--glow2), 0 4px 16px var(--glow); }
-.cell.in.pl-home, .cell.in.pl-hotel, .cell.in.pl-unk, .cell.in.resv, .cell.resv { box-shadow: 0 0 0 3px var(--glow2), 0 3px 12px var(--glow2); }
-.tabs button[aria-current=page] svg { background: var(--lavs); box-shadow: 0 0 0 3px var(--glow2), 0 3px 14px var(--glow); }
+/* 탭 선택 원 */
+.tabs button[aria-current=page] svg { background: var(--lavs); }
 .tabs button[aria-current=page] { font-weight: 700; }
-.k-meal .sl, .tag { box-shadow: 0 2px 8px var(--glow2); }
 /* 카드 안쪽 구성: 은은한 면 + 테두리 색 */
 .cell { background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--lavs) 38%, var(--card))); border-color: color-mix(in srgb, var(--ink) 70%, var(--lavg)); }
 .cell.meal { background: linear-gradient(180deg, var(--sky), color-mix(in srgb, var(--skym) 30%, var(--sky))); }
 .cell.in { background: linear-gradient(160deg, color-mix(in srgb, var(--lav) 80%, var(--lavg)), var(--lav)); }
-.plan, .tcard { background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--lavs) 30%, var(--card))); box-shadow: 0 6px 24px var(--glow2); }
-.sl { background: linear-gradient(180deg, var(--card), var(--lavs)); border-color: color-mix(in srgb, var(--ink) 70%, var(--lavg)); box-shadow: 0 0 10px var(--glow2); }
+.plan, .tcard { background: linear-gradient(180deg, var(--card), color-mix(in srgb, var(--lavs) 30%, var(--card))); }
+.sl { background: linear-gradient(180deg, var(--card), var(--lavs)); border-color: color-mix(in srgb, var(--ink) 70%, var(--lavg)); }
 .chips button { border-color: color-mix(in srgb, var(--ink) 75%, var(--lavg)); }
 .chips button[aria-pressed=true] { background: linear-gradient(160deg, color-mix(in srgb, var(--lav) 78%, var(--lavg)), var(--lav)); }
 .tabs { background: linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--lavs) 50%, var(--bg))); }
@@ -512,6 +509,6 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .bbar .bh b { font: 400 20px/1.2 var(--hd); }
 .bbar .bh span { font-weight: 700; }
 .bbar .bt { margin-top: 10px; height: 12px; border-radius: 999px; background: var(--lavs); overflow: hidden; border: 1.5px solid var(--skym); }
-.bbar .bt i { display: block; height: 100%; border-radius: 999px; background: var(--lavg); box-shadow: 0 0 10px var(--glow); }
+.bbar .bt i { display: block; height: 100%; border-radius: 999px; background: var(--lavg); }
 .bbar.over .bt i { background: light-dark(#d9647f, #f08aa6); }
 .bbar .bs { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
