@@ -261,7 +261,9 @@
     <span class="qFace qBack"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-9.600-9.400C.9 7.500 3 4 6.600 4c2 0 3.600 1.100 5.400 3.200C13.800 5.100 15.400 4 17.400 4 21 4 23.100 7.500 21.600 11.100 19.500 15.900 12 20.500 12 20.500z"/></svg><em>카드를 눌러 뽑아요</em></span>
     <span class="qFace qFront" id="qFront"></span>
   </button>
-  <div class="qPick" id="qPick" hidden><div class="qPickBtns"><button data-act="qA" data-v="A" aria-pressed="false">A 선택</button><button data-act="qB" data-v="B" aria-pressed="false">B 선택</button></div><p class="qPickInfo" id="qPickInfo"></p></div>
+  <div class="qPick" id="qPick" hidden><div class="qPickBtns"><button data-act="qA" data-v="A" aria-pressed="false">A 선택</button><button data-act="qB" data-v="B" aria-pressed="false">B 선택</button></div></div>
+  <div class="qTextBox" id="qTextBox" hidden><textarea id="qText" maxlength="120" rows="2" placeholder="내 대답을 적어 보세요" aria-label="내 대답"></textarea><button class="ghost" data-act="qSend">대답 남기기</button></div>
+  <p class="qPickInfo" id="qPickInfo"></p><div class="qRes" id="qRes" hidden></div>
   <button class="big wide" id="bQDraw" data-act="qDraw">카드 뽑기</button>
   <div class="qAct" id="qAct" hidden><button class="ghost" data-act="qPen">못 답하겠어요 · 벌칙 뽑기</button><button class="big" data-act="qNext">다음 카드</button></div>
   <div class="qPenBox" id="qPenBox" hidden><b>벌칙!</b><p id="qPenTxt"></p><button class="ghost sm" data-act="qPen">다시 뽑기</button> <button class="ghost sm" data-act="qPenClose">확인</button></div>

@@ -1560,7 +1560,13 @@ const qPens = () => S.qc.filter(x => x.kind === 'p');
 const qHid = () => new Set(S.qc.filter(x => x.kind === 'h').map(x => x.id));
 const qPenAll = () => { const h = qHid(); return [...PENALTY_DEFAULT.map((t, i) => ({ id: 'h' + i, t, def: true })).filter(x => !h.has(x.id)), ...qPens().map(p => ({ id: p.id, t: p.t }))]; };
 function delQc(id) { S.qc = S.qc.filter(x => x.id !== id); renderQ(); return w(() => S.st.del(CP() + '/qcard/' + id)); }
-function qOpen() { const l = qDrawn(); qUi.seen = l.length ? Math.max(...l.map(x => x.createdAt || 0)) : 0; qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
+function qOpen() {
+  const l = qDrawn().slice().sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0));
+  qUi.seen = l.length ? l[0].createdAt || 0 : 0; qUi.pen = null;
+  // 아직 둘 다 답하지 않은 카드가 있으면 이어서 보여줘요
+  if (l.length && !qDone(l[0])) { qUi.cur = l[0].id; qUi.flip = true; } else { qUi.cur = null; qUi.flip = false; }
+  renderQ();
+}
 function qDraw() {
   const used = new Set(qDrawn().map(x => x.id)), pool = [];
   Q_GENERAL.forEach((_, i) => { if (!used.has('q' + i)) pool.push('q' + i); });
@@ -1576,12 +1582,16 @@ function qAnswer(v) {
   x.ans = { ...(x.ans || {}), [S.uid]: v }; renderQ();
   w(() => S.st.update(CP() + '/qcard/' + x.id, { ['ans.' + S.uid]: v }));
 }
-function qNext() { qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
+function qSendText() { const t = $('#qText').value.trim().slice(0, 120); if (!t) { toast('답을 적어 주세요'); return; } qAnswer(t); }
+const qDone = x => members().every(id => x && x.ans && x.ans[id]);
+function qNext() { const x = qDrawn().find(c => c.id === qUi.cur); if (!qDone(x)) { toast('둘 다 답해야 다음 카드로 넘어가요'); return; } qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
 function qPenDraw() {
   const all = qPenAll().map(x => x.t); if (!all.length) { toast('벌칙이 없어요. 아래에서 추가해 주세요'); return; }
   let t = all[Math.floor(Math.random() * all.length)];
   if (all.length > 1) while (t === qUi.pen) t = all[Math.floor(Math.random() * all.length)];
-  qUi.pen = t; renderQ();
+  qUi.pen = t;
+  const x = qDrawn().find(c => c.id === qUi.cur); if (x && !(x.ans && x.ans[S.uid])) { x.ans = { ...(x.ans || {}), [S.uid]: '__pen' }; w(() => S.st.update(CP() + '/qcard/' + x.id, { ['ans.' + S.uid]: '__pen' })); }
+  renderQ();
 }
 function qPenDel(id) {
   if (id[0] === 'h') { const d = { kind: 'h', createdAt: Date.now() }; S.qc = upsert('qc', id, d); renderQ(); w(() => S.st.set(CP() + '/qcard/' + id, d)); }
@@ -1610,15 +1620,16 @@ function renderQ() {
   const deck = $('#qDeck'), x = qUi.cur && drawn.find(c => c.id === qUi.cur), c = x && qCard(x.id);
   deck.classList.toggle('flip', !!c); deck.disabled = !!c;
   $('#qFront').innerHTML = c ? `<span class="qTag ${c.kind}">${c.kind === 'q' ? '질문' : '밸런스게임'}</span>` + (c.kind === 'q' ? `<p class="qTxt">${esc(c.t)}</p>` : `<p class="qTxt sm">둘 중 하나만 고른다면?</p><div class="qAB"><b>A</b><span>${esc(c.o[0])}</span><i>VS</i><b>B</b><span>${esc(c.o[1])}</span></div>`) : '';
-  const bal = c && c.kind === 'b', ans = (x && x.ans) || {}, pid = partnerId(), mine = ans[S.uid], theirs = pid ? ans[pid] : null;
-  $('#qPick').hidden = !bal;
-  if (bal) {
-    $$('#qPick button').forEach(b => b.setAttribute('aria-pressed', String(mine === b.dataset.v)));
-    
-    $('#qPickInfo').textContent = !mine ? '골라 보세요. 둘 다 고르면 서로의 선택이 보여요'
-      : !pid ? `내 선택은 ${mine}!`
-      : theirs ? (mine === theirs ? `둘 다 ${mine}! 통했어요` : `나는 ${mine}, ${nickOf(pid)}님은 ${theirs}. 달랐어요`) : `내 선택은 ${mine}. ${nickOf(pid)}님을 기다리는 중…`;
-  }
+  const bal = c && c.kind === 'b', ans = (x && x.ans) || {}, ids = members(), mine = ans[S.uid], done = qDone(x);
+  const show = v => v === '__pen' ? '벌칙을 골랐어요' : bal ? `${v} · ${c.o[v === 'A' ? 0 : 1]}` : v;
+  $('#qPick').hidden = !bal || !!mine;
+  $('#qTextBox').hidden = !(c && c.kind === 'q') || !!mine;
+  if (bal) $$('#qPick button').forEach(b => b.setAttribute('aria-pressed', String(mine === b.dataset.v)));
+  $('#qPickInfo').hidden = !c;
+  $('#qPickInfo').textContent = !c ? '' : done ? '' : !mine ? (bal ? '골라야 다음 카드로 넘어갈 수 있어요' : '답을 적어야 다음 카드로 넘어갈 수 있어요') : `${ids.filter(id => id !== S.uid && !ans[id]).map(nickOf).join(', ') || '상대'}님을 기다리는 중…`;
+  $('#qRes').hidden = !(c && mine);
+  $('#qRes').innerHTML = c && mine ? ids.map(id => `<p><b>${esc(id === S.uid ? '나' : nickOf(id))}</b> ${ans[id] ? (id === S.uid || done ? esc(show(ans[id])) : '<i>답했어요 (비공개)</i>') : '<i>아직이에요</i>'}</p>`).join('') + (bal && done && ids.length > 1 ? `<p class="qSame">${ans[ids[0]] === ans[ids[1]] && ans[ids[0]] !== '__pen' ? '둘 다 같은 선택! 통했어요' : '서로 달랐어요'}</p>` : '') : '';
+  $('[data-act=qNext]').disabled = !done;
   $('#qAct').hidden = !c;
   $('#qPenBox').hidden = !qUi.pen; if (qUi.pen) $('#qPenTxt').textContent = qUi.pen;
   $('#bQDraw').textContent = n >= tot ? '카드를 다 뽑았어요' : (c ? '' : '카드 뽑기');
@@ -1667,7 +1678,7 @@ async function changeLang(l) {
   if (LANG_COUNTRIES[l].length > 1 && $('#a2hs').hidden) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
 }
 const acts = {
-  qDraw: qDraw, qA: () => qAnswer('A'), qB: () => qAnswer('B'), qNext: qNext, qPen: qPenDraw, qPenClose: () => { qUi.pen = null; renderQ(); },
+  qDraw: qDraw, qA: () => qAnswer('A'), qB: () => qAnswer('B'), qSend: qSendText, qNext: qNext, qPen: qPenDraw, qPenClose: () => { qUi.pen = null; renderQ(); },
   qPenAdd: qPenAdd, qPenDel: b => qPenDel(b.dataset.id), qPenRestore: qPenRestore, qReset: b => confirm2(b, '정말 처음부터?', qReset),
   cDel: b => { if (cSpinning) return; cItems.splice(+b.dataset.i, 1); cSave(); $('#cResult').innerHTML = ''; renderCroul(); },
   cClear: b => confirm2(b, '전부 지울까요?', () => { if (cSpinning) return; cItems = []; cSave(); $('#cResult').innerHTML = ''; renderCroul(); }),

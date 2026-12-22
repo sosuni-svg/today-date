@@ -727,3 +727,9 @@ html:lang(ja) .cell .t, html:lang(zh) .cell .t { font-size: 14px; }
 .qPenChip button { width: 28px; height: 28px; font-size: 18px; }
 .qMute { color: var(--mute); font-size: 14px; }
 .qRestore { margin-top: 10px; }
+.qTextBox { display: grid; gap: 8px; margin-top: 6px; }
+.qTextBox textarea { width: 100%; min-height: 70px; padding: 10px 12px; border: 2.5px solid var(--ink); border-radius: var(--sk3); background: var(--card); resize: none; font: 400 18px/1.4 var(--hd); }
+.qRes { margin-top: 10px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: var(--sk3); background: var(--sky); }
+.qRes p { margin: 4px 0; word-break: keep-all; }
+.qRes i { color: var(--mute); font-style: normal; }
+.qSame { text-align: center; font: 400 17px/1.3 var(--hd); }
