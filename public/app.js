@@ -1557,6 +1557,8 @@ const qCard = id => id[0] === 'q' ? { id, kind: 'q', t: Q_GENERAL[+id.slice(1)] 
 const qTotal = () => Q_GENERAL.length + Q_BALANCE.length;
 const qDrawn = () => S.qc.filter(x => x.kind === 'c');
 const qPens = () => S.qc.filter(x => x.kind === 'p');
+const qHid = () => new Set(S.qc.filter(x => x.kind === 'h').map(x => x.id));
+const qPenAll = () => { const h = qHid(); return [...PENALTY_DEFAULT.map((t, i) => ({ id: 'h' + i, t, def: true })).filter(x => !h.has(x.id)), ...qPens().map(p => ({ id: p.id, t: p.t }))]; };
 function delQc(id) { S.qc = S.qc.filter(x => x.id !== id); renderQ(); return w(() => S.st.del(CP() + '/qcard/' + id)); }
 function qOpen() { const l = qDrawn(); qUi.seen = l.length ? Math.max(...l.map(x => x.createdAt || 0)) : 0; qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
 function qDraw() {
@@ -1576,14 +1578,19 @@ function qAnswer(v) {
 }
 function qNext() { qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
 function qPenDraw() {
-  const mine = qPens().map(x => x.t), all = [...PENALTY_DEFAULT, ...mine];
+  const all = qPenAll().map(x => x.t); if (!all.length) { toast('벌칙이 없어요. 아래에서 추가해 주세요'); return; }
   let t = all[Math.floor(Math.random() * all.length)];
   if (all.length > 1) while (t === qUi.pen) t = all[Math.floor(Math.random() * all.length)];
   qUi.pen = t; renderQ();
 }
+function qPenDel(id) {
+  if (id[0] === 'h') { const d = { kind: 'h', createdAt: Date.now() }; S.qc = upsert('qc', id, d); renderQ(); w(() => S.st.set(CP() + '/qcard/' + id, d)); }
+  else delQc(id);
+}
+function qPenRestore() { const hs = [...qHid()]; S.qc = S.qc.filter(x => x.kind !== 'h'); renderQ(); w(() => Promise.all(hs.map(id => S.st.del(CP() + '/qcard/' + id)))); }
 function qPenAdd() {
   const inp = $('#qPenIn'), t = inp.value.trim().slice(0, 40); if (!t) return;
-  if (qPens().some(x => x.t === t) || PENALTY_DEFAULT.includes(t)) { toast('이미 있는 벌칙이에요'); return; }
+  if (qPenAll().some(x => x.t === t)) { toast('이미 있는 벌칙이에요'); return; }
   inp.value = ''; const id = 'p' + Date.now().toString(36), d = { kind: 'p', t, createdAt: Date.now() };
   S.qc = upsert('qc', id, d); renderQ(); w(() => S.st.set(CP() + '/qcard/' + id, d));
 }
@@ -1616,8 +1623,9 @@ function renderQ() {
   $('#qPenBox').hidden = !qUi.pen; if (qUi.pen) $('#qPenTxt').textContent = qUi.pen;
   $('#bQDraw').textContent = n >= tot ? '카드를 다 뽑았어요' : (c ? '' : '카드 뽑기');
   $('#bQDraw').hidden = !!c; $('#bQDraw').disabled = n >= tot;
-  const pens = qPens();
-  $('#qPenList').innerHTML = pens.map(p => `<span class="qPenChip">${esc(p.t)}<button data-act="qPenDel" data-id="${esc(p.id)}" aria-label="벌칙 지우기">×</button></span>`).join('') || '<span class="qMute">아직 없어요</span>';
+  const pens = qPenAll(), hn = qHid().size;
+  $('#qPenList').innerHTML = pens.map(p => `<span class="qPenChip">${esc(p.t)}<button data-act="qPenDel" data-id="${esc(p.id)}" aria-label="벌칙 지우기">×</button></span>`).join('') || '<span class="qMute">벌칙이 없어요</span>';
+  $('#bQPenRestore').hidden = !hn;
 }
 
 /* ---------- 이벤트 ---------- */
@@ -1660,7 +1668,7 @@ async function changeLang(l) {
 }
 const acts = {
   qDraw: qDraw, qA: () => qAnswer('A'), qB: () => qAnswer('B'), qNext: qNext, qPen: qPenDraw, qPenClose: () => { qUi.pen = null; renderQ(); },
-  qPenAdd: qPenAdd, qPenDel: b => delQc(b.dataset.id), qReset: b => confirm2(b, '정말 처음부터?', qReset),
+  qPenAdd: qPenAdd, qPenDel: b => qPenDel(b.dataset.id), qPenRestore: qPenRestore, qReset: b => confirm2(b, '정말 처음부터?', qReset),
   cDel: b => { if (cSpinning) return; cItems.splice(+b.dataset.i, 1); cSave(); $('#cResult').innerHTML = ''; renderCroul(); },
   cClear: b => confirm2(b, '전부 지울까요?', () => { if (cSpinning) return; cItems = []; cSave(); $('#cResult').innerHTML = ''; renderCroul(); }),
   wishTab: b => setWishTab(b.dataset.v),
