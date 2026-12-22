@@ -2,7 +2,7 @@
 import { connect } from './store.js';
 import { NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
-import { planOutDay, costKRW, BIG } from './dayplan.js';
+import { planOutDay, costKRW, BIG, outAct } from './dayplan.js';
 import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
 import { CFOOD } from './foods.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
@@ -408,11 +408,12 @@ function pickAct(place, pref, time, used, opt = {}) {
     a => base(a) && (!indoor || a[3].includes('i')),
     a => base(a)
   ];
-  const all = Object.values(ACT[place]).flatMap(m => [...m.rich, ...m.poor]);
-  const bud = Object.values(ACT[place]).flatMap(m => m[pref.budget]);
+  const AP = place === 'out' ? outAct() : ACT[place];
+  const all = Object.values(AP).flatMap(m => [...m.rich, ...m.poor]);
+  const bud = Object.values(AP).flatMap(m => m[pref.budget]);
   let pool = [];
   for (const f of tries) {
-    pool = ACT[place][pref.mood][pref.budget].filter(f);
+    pool = AP[pref.mood][pref.budget].filter(f);
     if (!pool.length) pool = bud.filter(f);
     if (pool.length) break;
   }

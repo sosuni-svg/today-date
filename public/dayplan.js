@@ -1,19 +1,33 @@
 // 하루 활동 배치 규칙: 큰 이벤트는 하루 1개(색다르게 2개), 큰 활동 뒤엔 산책·휴식 위주,
 // 오래 걸리는 활동은 두 칸, 작은 활동은 반 칸(한 칸에 두 개)
 import { ACT } from './data.js';
+import { CACT } from './cact.js';
+import { getCountry } from './i18n.js';
 
 const set = s => new Set(s.split('|'));
 // 시간·비용·체력이 많이 드는 큰 이벤트
-export const BIG = set('플라워 원데이 클래스|실내 클라이밍 원데이|패들보드·카약 체험|승마 체험|볼링 + 포켓볼 + 다트|근교 드라이브 + 케이블카|놀이공원 자유이용권|카트 레이싱|실내 골프 레슨|동네 뒷산 등산|한강 자전거 라이딩|커플 향수 만들기|반지·팔찌 공방|요트·유람선 투어|패러글라이딩|커플 스냅 촬영|쿠킹 클래스|호텔 데이유즈|방탈출 + 보드게임 풀코스|랜덤 버스 여행|도자기 페인팅');
+const KR_BIG = set('플라워 원데이 클래스|실내 클라이밍 원데이|패들보드·카약 체험|승마 체험|볼링 + 포켓볼 + 다트|근교 드라이브 + 케이블카|놀이공원 자유이용권|카트 레이싱|실내 골프 레슨|동네 뒷산 등산|한강 자전거 라이딩|커플 향수 만들기|반지·팔찌 공방|요트·유람선 투어|패러글라이딩|커플 스냅 촬영|쿠킹 클래스|호텔 데이유즈|방탈출 + 보드게임 풀코스|랜덤 버스 여행|도자기 페인팅');
 // 오래 걸려서 활동 두 칸을 쓰는 것
-export const LONG = set('놀이공원 자유이용권|패러글라이딩|근교 드라이브 + 케이블카|요트·유람선 투어|호텔 데이유즈|랜덤 버스 여행|동네 뒷산 등산');
+const KR_LONG = set('놀이공원 자유이용권|패러글라이딩|근교 드라이브 + 케이블카|요트·유람선 투어|호텔 데이유즈|랜덤 버스 여행|동네 뒷산 등산');
 // 큰 이벤트는 아니지만 몸을 많이 쓰는 것 (큰 이벤트가 있는 날엔 뺌)
-export const MOVE = set('공원 배드민턴·캐치볼|탁구장 한 시간|러닝 데이트 5km');
+const KR_MOVE = set('공원 배드민턴·캐치볼|탁구장 한 시간|러닝 데이트 5km');
 // 짧게 끝나서 반 칸만 쓰는 것 (한 칸에 두 개까지)
-export const SMALL = set('한강 돗자리 피크닉|고궁·공원 산책|주제 정해 사진 산책|노을 명소에서 일몰 보기|강변 야경 산책|포장마차 어묵 + 밤 산책|둘레길·성곽길 걷기|동전 던지기 산책|소품 쓰고 즉석 사진|만 원 선물 미션|오락실 대결|코인노래방 배틀|루프탑 바에서 야경|북카페에서 각자 책 읽기|무료 전시·갤러리 산책|재래시장 구경 + 길거리 간식');
+const KR_SMALL = set('한강 돗자리 피크닉|고궁·공원 산책|주제 정해 사진 산책|노을 명소에서 일몰 보기|강변 야경 산책|포장마차 어묵 + 밤 산책|둘레길·성곽길 걷기|동전 던지기 산책|소품 쓰고 즉석 사진|만 원 선물 미션|오락실 대결|코인노래방 배틀|루프탑 바에서 야경|북카페에서 각자 책 읽기|무료 전시·갤러리 산책|재래시장 구경 + 길거리 간식');
 
 // 밤(저녁 이후) 칸에는 넣지 않는 것: 낮에 문을 열거나 어두우면 하기 힘든 체험
-export const NO_NIGHT = set('실내 골프 레슨|실내 클라이밍 원데이|플라워 원데이 클래스|쿠킹 클래스|커플 향수 만들기|반지·팔찌 공방|도자기 페인팅|커플 스냅 촬영|호텔 데이유즈|한강 자전거 라이딩|승마 체험|패들보드·카약 체험|놀이공원 자유이용권|카트 레이싱|패러글라이딩|요트·유람선 투어|동네 뒷산 등산|근교 드라이브 + 케이블카|랜덤 버스 여행|미술관 기획전 + 도슨트|무료 전시·갤러리 산책|재래시장 구경 + 길거리 간식|한옥 찻집 다도 체험');
+const KR_NO_NIGHT = set('실내 골프 레슨|실내 클라이밍 원데이|플라워 원데이 클래스|쿠킹 클래스|커플 향수 만들기|반지·팔찌 공방|도자기 페인팅|커플 스냅 촬영|호텔 데이유즈|한강 자전거 라이딩|승마 체험|패들보드·카약 체험|놀이공원 자유이용권|카트 레이싱|패러글라이딩|요트·유람선 투어|동네 뒷산 등산|근교 드라이브 + 케이블카|랜덤 버스 여행|미술관 기획전 + 도슨트|무료 전시·갤러리 산책|재래시장 구경 + 길거리 간식|한옥 찻집 다도 체험');
+
+
+// 나라별 활동 목록 (한국은 data.js, 일본·미국 등은 cact.js)
+export const outAct = () => { const c = getCountry(); return c !== 'KR' && CACT[c] ? CACT[c].out : ACT.out; };
+const FL = {};
+const flagsOf = () => {
+  const c = getCountry(); if (c === 'KR' || !CACT[c]) return null;
+  if (!FL[c]) { const m = new Map(); Object.values(CACT[c].out).forEach(mo => Object.values(mo).forEach(l => l.forEach(a => m.set(a[0], a[4] || '')))); FL[c] = m; }
+  return FL[c];
+};
+const mkSet = (kr, ch) => ({ has: n => { const f = flagsOf(); return f ? (f.get(n) || '').includes(ch) : kr.has(n); } });
+export const BIG = mkSet(KR_BIG, 'B'), LONG = mkSet(KR_LONG, 'L'), MOVE = mkSet(KR_MOVE, 'M'), SMALL = mkSet(KR_SMALL, 'S'), NO_NIGHT = mkSet(KR_NO_NIGHT, 'N');
 
 const BIGLIM = { calm: 99, active: 1, special: 2 };
 
@@ -39,7 +53,7 @@ const pick = a => a[Math.floor(rnd.f() * a.length)];
 const shuf = a => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd.f() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 
 const mk = a => ({ t: a[0], d: a[1], c: a[2] });
-const outPools = () => Object.entries(ACT.out).flatMap(([mood, m]) => Object.entries(m).flatMap(([bud, l]) => l.map(a => ({ a, mood, bud }))));
+const outPools = () => Object.entries(outAct()).flatMap(([mood, m]) => Object.entries(m).flatMap(([bud, l]) => l.map(a => ({ a, mood, bud }))));
 
 /**
  * 밖 활동 칸들(같은 날)을 한꺼번에 채운다.

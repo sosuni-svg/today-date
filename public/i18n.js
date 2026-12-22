@@ -29,7 +29,7 @@ const listeners = [];
 export const getLang = () => lang;
 export const getCountry = () => country;
 export const onChange = f => listeners.push(f);
-export const aiLangNote = () => lang === 'ko' ? '' : `\n\n[Language] The people using this app read ${AI_LANG[lang]}. Write every user-facing text value in ${AI_LANG[lang]}. Keep JSON keys, ids and the JSON structure exactly as specified. Costs stay in KRW (won) as numbers.${country !== 'KR' ? ` They live in ${COUNTRIES[country].en}; choose familiar local food and habits where it fits.` : ''}`;
+export const aiLangNote = () => lang === 'ko' ? '' : `\n\n[Language] The people using this app read ${AI_LANG[lang]}. Write every user-facing text value in ${AI_LANG[lang]}. Keep JSON keys, ids and the JSON structure exactly as specified. Costs stay in KRW (won) as numbers.${country !== 'KR' ? ` They live in ${COUNTRIES[country].en}; choose familiar local food and habits where it fits. Suggest only places, venues and activities that really exist and are common in ${COUNTRIES[country].en}; never use Korea-specific places.` : ''}`;
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const norm = s => s.replace(/\s+/g, ' ').trim();
@@ -66,7 +66,13 @@ export function money(krw) {
 }
 function convWon(s) {
   const c = CUR[country];
-  if (!c || s.indexOf('₩') < 0) return s;
+  if (!c) return s;
+  // 일본어·중국어 사전의 'N万ウォン', 'N万韩元'도 그 나라 통화로
+  s = s.replace(/(\d+(?:\.\d+)?)(?:\s*[〜~～]\s*(\d+(?:\.\d+)?))?\s*万(?:ウォン|韩元)/g, (m, a, b) => {
+    const f = n => niceNum(parseFloat(n) * 10000 / c[1]);
+    return b ? '≈' + c[0] + f(a) + '–' + f(b) : '≈' + c[0] + f(a);
+  });
+  if (s.indexOf('₩') < 0) return s;
   const val = (n, k) => parseFloat(String(n).replace(/,/g, '')) * (k ? 1000 : 1) / c[1];
   return s.replace(/₩([\d,.]+)(k?)(?:\s*([–~-])\s*(?:₩)?([\d,.]+)(k?))?/g, (m, a, ak, sep, b, bk) =>
     b ? '≈' + c[0] + niceNum(val(a, ak)) + '–' + niceNum(val(b, bk || ak)) : '≈' + c[0] + niceNum(val(a, ak)));
