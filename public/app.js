@@ -1974,17 +1974,25 @@ async function saveLetter() {
 }
 
 /* ---------- 짝꿍 쓰다듬기 ---------- */
-const pet = { mode: 'pair', who: 'dog', frame: 'dog', photo: lsGet('petPhoto') || null, n: +(lsGet('petN') || 0) || 0, ready: false, urls: {}, key: '', down: false, last: null, dist: 0, hd: 0, cnt: 0, t: 0 };
+const pet = { mode: 'pair', who: 'dog', frame: 'dog', photo: lsGet('petPhoto') || null, adj: (() => { try { const v = JSON.parse(lsGet('petAdj') || ''); return { x: +v.x || 0, y: +v.y || 0, z: Math.max(1, +v.z || 1), ar: +v.ar || 1 }; } catch (e) { return { x: 0, y: 0, z: 1, ar: 1 }; } })(), adjusting: false, ptrs: new Map(), n: +(lsGet('petN') || 0) || 0, ready: false, urls: {}, key: '', down: false, last: null, dist: 0, hd: 0, cnt: 0, t: 0 };
 const PET_PATHS = {
   cat: ['M40 120 L55 30 L120 75 Q150 68 180 75 L245 30 L260 120 Q275 160 262 200 Q240 270 150 275 Q60 270 38 200 Q25 160 40 120Z'],
   dog: ['M75 60 Q150 25 225 60 Q250 85 252 140 Q255 215 215 255 Q150 285 85 255 Q45 215 48 140 Q50 85 75 60Z', 'M72 70 Q14 80 16 170 Q20 220 56 204 Q62 140 76 100Z', 'M228 70 Q286 80 284 170 Q280 220 244 204 Q238 140 224 100Z']
 };
+function petGeo() {
+  const { ar, z, x, y } = pet.adj, W0 = ar >= 1 ? 300 * ar : 300, H0 = ar >= 1 ? 300 : 300 / ar, W = W0 * z, H = H0 * z;
+  const mx = Math.max(0, (W - 300) / 2) + 90, my = Math.max(0, (H - 300) / 2) + 90, cx = Math.max(-mx, Math.min(mx, x)), cy = Math.max(-my, Math.min(my, y));
+  return { W, H, x: 150 - W / 2 + cx, y: 150 - H / 2 + cy, cx, cy };
+}
+function petImageTag() { const g = petGeo(); return `<image id="petPh" href="${pet.photo}" x="${g.x.toFixed(1)}" y="${g.y.toFixed(1)}" width="${g.W.toFixed(1)}" height="${g.H.toFixed(1)}" preserveAspectRatio="none" clip-path="url(#petClip)"/>`; }
+function petApplyAdj() { const el = $('#petPh'); if (!el) return; const g = petGeo(); pet.adj.x = g.cx; pet.adj.y = g.cy; el.setAttribute('x', g.x.toFixed(1)); el.setAttribute('y', g.y.toFixed(1)); el.setAttribute('width', g.W.toFixed(1)); el.setAttribute('height', g.H.toFixed(1)); $('#petZoom').value = pet.adj.z; }
+const petSaveAdj = () => lsSet('petAdj', JSON.stringify(pet.adj));
 function petRenderSvg() {
   const ps = PET_PATHS[pet.frame], clip = ps.map(d => `<path d="${d}"/>`).join('');
   $('#petSvg').innerHTML = `<defs><clipPath id="petClip">${clip}</clipPath></defs>
     <g fill="#1f1c24" stroke="#1f1c24" stroke-width="10" stroke-linejoin="round">${clip}</g>
     <rect x="0" y="0" width="300" height="300" fill="#ebe6f8" clip-path="url(#petClip)"/>
-    ${pet.photo ? `<image href="${pet.photo}" x="0" y="0" width="300" height="300" preserveAspectRatio="xMidYMid slice" clip-path="url(#petClip)"/>` : ''}`;
+    ${pet.photo ? petImageTag() : ''}`;
   $('#petStage').querySelectorAll('.ph').forEach(x => x.remove());
   if (!pet.photo) $('#petStage').insertAdjacentHTML('beforeend', '<div class="ph">여기를 눌러서<br>사진을 골라 주세요</div>');
 }
@@ -1999,6 +2007,7 @@ function petSyncUi() {
   $$('[data-pet-who]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petWho === pet.who)));
   $$('[data-pet-frame]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.petFrame === pet.frame)));
   $('#petPairOpt').hidden = pet.mode !== 'pair'; $('#petPhotoOpt').hidden = pet.mode !== 'photo';
+  $('#petAdjRow').hidden = !(pet.mode === 'photo' && pet.photo); $('#petZoomL').hidden = $('#bPetReset').hidden = !pet.adjusting; $('#bPetAdj').textContent = pet.adjusting ? '맞추기 끝' : '얼굴 맞추기'; $('#petStage').classList.toggle('adj', pet.adjusting && pet.mode === 'photo'); $('#petHint').textContent = pet.adjusting && pet.mode === 'photo' ? '사진을 끌어서 옮기고, 두 손가락이나 크기 막대로 키워요' : '손가락으로 쓱쓱 문질러 보세요';
   $('#petImg').hidden = pet.mode !== 'pair'; $('#petSvg').toggleAttribute('hidden', pet.mode !== 'photo');
   $('#petN').textContent = pet.n;
   if (pet.mode === 'photo') petRenderSvg(); else $('#petStage').querySelectorAll('.ph').forEach(x => x.remove());
@@ -2030,10 +2039,23 @@ async function initPet() {
     const st = $('#petStage');
     st.addEventListener('pointerdown', e => {
       if (pet.mode === 'photo' && !pet.photo) { $('#petFile').click(); return; }
+      if (pet.mode === 'photo' && pet.adjusting) { pet.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { st.setPointerCapture(e.pointerId); } catch (x) {} pet.pd = null; return; }
       pet.down = true; pet.last = { x: e.clientX, y: e.clientY }; try { st.setPointerCapture(e.pointerId); } catch (x) {} petMove(e);
     });
-    st.addEventListener('pointermove', e => { if (pet.down) petMove(e); });
-    const up = () => { pet.down = false; pet.last = null; clearTimeout(pet.t); pet.t = setTimeout(petRest, 500); };
+    st.addEventListener('pointermove', e => {
+      if (pet.mode === 'photo' && pet.adjusting && pet.ptrs.has(e.pointerId)) {
+        const prev = pet.ptrs.get(e.pointerId), k = 300 / ($('#petSvg').getBoundingClientRect().width || 300);
+        if (pet.ptrs.size >= 2) {
+          const pts0 = [...pet.ptrs.values()], d0 = Math.hypot(pts0[0].x - pts0[1].x, pts0[0].y - pts0[1].y);
+          pet.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          const pts1 = [...pet.ptrs.values()], d1 = Math.hypot(pts1[0].x - pts1[1].x, pts1[0].y - pts1[1].y);
+          if (d0 > 10) pet.adj.z = Math.max(1, Math.min(3.5, pet.adj.z * d1 / d0));
+        } else { pet.adj.x += (e.clientX - prev.x) * k; pet.adj.y += (e.clientY - prev.y) * k; pet.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); }
+        petApplyAdj(); return;
+      }
+      if (pet.down) petMove(e);
+    });
+    const up = e => { if (e && pet.ptrs.has(e.pointerId)) { pet.ptrs.delete(e.pointerId); petSaveAdj(); } pet.down = false; pet.last = null; clearTimeout(pet.t); pet.t = setTimeout(petRest, 500); };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     $('#t-pet').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -2041,11 +2063,14 @@ async function initPet() {
       else if (b.dataset.petWho) { pet.who = b.dataset.petWho; petSyncUi(); petShowNormal(); }
       else if (b.dataset.petFrame) { pet.frame = b.dataset.petFrame; petSyncUi(); }
       else if (b.id === 'bPetPick') $('#petFile').click();
+      else if (b.id === 'bPetAdj') { pet.adjusting = !pet.adjusting; petSyncUi(); }
+      else if (b.id === 'bPetReset') { pet.adj = { x: 0, y: 0, z: 1, ar: pet.adj.ar }; petApplyAdj(); petSaveAdj(); }
     });
     $('#petFile').addEventListener('change', async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
-      try { pet.photo = await ivShrink(f, 600, 0.82); lsSet('petPhoto', pet.photo); petSyncUi(); } catch (x) { toast('사진을 불러오지 못했어요'); }
+      try { pet.photo = await ivShrink(f, 600, 0.82); lsSet('petPhoto', pet.photo); const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = pet.photo; }); pet.adj = { x: 0, y: 0, z: 1, ar: im.width / im.height }; petSaveAdj(); pet.adjusting = true; petSyncUi(); } catch (x) { toast('사진을 불러오지 못했어요'); }
     });
+    $('#petZoom').addEventListener('input', e => { pet.adj.z = +e.target.value; petApplyAdj(); petSaveAdj(); });
     document.addEventListener('eyeschange', () => { pet.key = ''; if (ui.tab === 'pet') petShowNormal(); });
   }
   petSyncUi(); await petShowNormal();

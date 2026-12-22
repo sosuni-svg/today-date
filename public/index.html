@@ -242,6 +242,7 @@
   <div class="chips" id="petMode" role="group" aria-label="쓰다듬을 대상"><button data-pet-mode="pair" aria-pressed="true">우리 아이들</button><button data-pet-mode="photo" aria-pressed="false">내 사진 틀</button></div>
   <div class="chips sub" id="petPairOpt"><button data-pet-who="dog" aria-pressed="true">강아지</button><button data-pet-who="cat" aria-pressed="false">고양이</button></div>
   <div class="chips sub" id="petPhotoOpt" hidden><button data-pet-frame="dog" aria-pressed="true">강아지 얼굴</button><button data-pet-frame="cat" aria-pressed="false">고양이 얼굴</button><button id="bPetPick" class="pickBtn">사진 고르기</button></div>
+  <div class="petAdj" id="petAdjRow" hidden><button id="bPetAdj" class="ghost">얼굴 맞추기</button><label class="petZoom" id="petZoomL" hidden><span>크기</span><input type="range" id="petZoom" min="1" max="3.5" step="0.01" value="1" aria-label="사진 크기"></label><button id="bPetReset" class="ghost" hidden>처음으로</button></div>
   <div class="petStage" id="petStage" aria-label="손가락으로 문질러 쓰다듬어요">
     <img id="petImg" alt="" draggable="false">
     <svg id="petSvg" viewBox="0 0 300 300" hidden aria-hidden="true"></svg>
