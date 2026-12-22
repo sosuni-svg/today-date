@@ -2086,21 +2086,13 @@ async function initPet() {
 
 /* ---------- 볼따구 늘리기 ---------- */
 const ch = { src: null, key: '', grabs: new Map(), springs: [], raf: 0, N: 18, ctx: null };
-const CH_S = 640, CH_MAX = 0.13, CH_SIG = 0.12;
-const CH_ZONE = {
-  dog: { eyes: [[.426, .532], [.668, .488]], eyeR: .085, cheeks: [[.33, .55, .07], [.73, .53, .07]] },
-  cat: { eyes: [[.300, .501], [.538, .547]], eyeR: .085, cheeks: [[.28, .56, .07], [.66, .57, .07]] },
-  photo: { eyes: [[.34, .45], [.66, .45]], eyeR: .12, cheeks: [[.26, .64, .12], [.74, .64, .12]] }
-};
+const CH_S = 640, CH_MAX = 0.2, CH_SIG = 0.17;
+const CH_ZONE = { dog: { yb: .56 }, cat: { yb: .57 }, photo: { yb: .62 } };
 const chZone = () => CH_ZONE[pet.mode === 'photo' ? 'photo' : pet.who];
 const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function chMask(u, v) {
-  const z = chZone();
-  let near = 0; for (const [cx, cy, r] of z.cheeks) near = Math.max(near, 1 - sstep(r * 1.0, r * 2.4, Math.hypot(u - cx, v - cy)));
-  let keep = 1; for (const [ex, ey] of z.eyes) keep *= sstep(z.eyeR, z.eyeR * 1.9, Math.hypot(u - ex, v - ey));
-  return near * keep;
-}
-const chHit = p => chZone().cheeks.some(([cx, cy, r]) => Math.hypot(p.x - cx, p.y - cy) < r * 1.3);
+/* 머리(눈 포함)만 움직이고 몸통은 고정: 목 아래로 갈수록 영향이 0 */
+function chMask(u, v) { return 1 - sstep(chZone().yb - .07, chZone().yb + .05, v); }
+const chHit = p => p.y < chZone().yb;
 async function cheekPrep() {
   const key = [pet.mode, pet.who, pet.frame, pet.photo && pet.photo.length, JSON.stringify(pet.adj), pet.key].join('|');
   if (ch.key === key && ch.src) { cheekDraw(); return; }
