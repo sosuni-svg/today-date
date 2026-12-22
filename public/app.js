@@ -424,11 +424,12 @@ function pickAct(place, pref, time, used, opt = {}) {
 const dateOf = (d, s = su()) => addDays(s.start || ymd(), d);
 function wxOf(date) { return S.wx && S.wx.days && S.wx.days[date] || null; }
 function badDay(d, s = su()) { const w = wxOf(dateOf(d, s)); return !!(s.wx && w && w.bad); }
+const wxTr = s => String(s || '').split(' · ').map(x => tr(x)).join(' · ');
 function wxLine(d) {
   const w = wxOf(dateOf(d));
   if (!S.wx) return '';
   if (!w || !w.label) return '<p class="wxl">날씨 정보는 2주 안쪽 날짜만 알 수 있어요.</p>';
-  return `<p class="wxl ${w.bad ? 'bad' : ''}">${esc(S.wx.place)} · ${esc(w.label)}${w.bad && su().wx ? ' → 밖 활동은 실내 위주로 골라요' : ''}</p>`;
+  return `<p class="wxl ${w.bad ? 'bad' : ''}">${esc(S.wx.place)} · ${esc(wxTr(w.label))}${w.bad && su().wx ? ' → ' + tr('밖 활동은 실내 위주로 골라요') : ''}</p>`;
 }
 function doneTitles() {
   const from = addDays(ymd(), -60), set = new Set();
@@ -598,7 +599,7 @@ function planDaysHtml(pl, mode) {
     const pr = (pl.prefs || [])[d] || {};
     const dt = pl.startDate ? shortD(addDays(pl.startDate, +d)) : '', wl = (pl.wx || {})[d];
     const dc = dayCost(pl, d);
-    return `<h3 class="dayT">${+d + 1}일차${dt ? `<span class="chp">${dt}</span>` : ''}${wl && mode !== 'view' ? `<span class="chp wx ${wl.startsWith('실내') ? 'bad' : ''}">${esc(wl)}</span>` : ''}${dc ? `<span class="chp">${esc(money(dc))}</span>` : ''}${pr.mood ? `<span class="tag">${MOODS[pr.mood]}</span>` : ''}${pr.budget ? `<span class="tag">${BUDGETS[pr.budget]}</span>` : ''}</h3><ol class="tl">${ps.map(p => rowHtml(pl, p, mode)).join('')}</ol>`;
+    return `<h3 class="dayT">${+d + 1}일차${dt ? `<span class="chp">${dt}</span>` : ''}${wl && mode !== 'view' ? `<span class="chp wx ${wl.startsWith('실내') ? 'bad' : ''}">${esc(wxTr(wl))}</span>` : ''}${dc ? `<span class="chp">${esc(money(dc))}</span>` : ''}${pr.mood ? `<span class="tag">${MOODS[pr.mood]}</span>` : ''}${pr.budget ? `<span class="tag">${BUDGETS[pr.budget]}</span>` : ''}</h3><ol class="tl">${ps.map(p => rowHtml(pl, p, mode)).join('')}</ol>`;
   }).join('');
 }
 function renderPlanView() {
@@ -1259,7 +1260,7 @@ async function loadWeather(force) {
   const area = ((S.couple && S.couple.area) || '').trim();
   if (wxBusy || (!force && S.wxArea === area)) return;
   wxBusy = true; S.wxArea = area;
-  try { S.wx = await dailyWeather(area); } catch (e) { console.warn('날씨를 못 불러왔어요', e); S.wx = null; }
+  try { S.wx = await dailyWeather(area, getCountry(), getLang()); } catch (e) { console.warn('날씨를 못 불러왔어요', e); S.wx = null; }
   wxBusy = false;
   if (S.wxArea !== ((S.couple && S.couple.area) || '').trim()) return loadWeather();
   renderSetup();

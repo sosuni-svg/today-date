@@ -97,6 +97,8 @@ export function tr(text) {
     }
   }
   if (r === undefined) r = unitFix(k);
+  // 번역 후에도 한글이 남은 '조각 → 조각 · 조각' 문장은 구분자로 나눠서 조각마다 번역
+  if (HANGUL.test(r) && /( → | · )/.test(k)) r = k.split(/( → | · )/).map((x, j) => j % 2 ? x : tr(x)).join('');
   r = r.replace(/\(([일월화수목금토])\)/g, (m, w) => '(' + WEEK[lang][WD.indexOf(w)] + ')');
   if (r === k) r = text; else r = convWon(unitFix(r));
   if (cache.size > 4000) cache.clear();

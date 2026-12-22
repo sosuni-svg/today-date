@@ -3,6 +3,19 @@ const GEO = 'https://geocoding-api.open-meteo.com/v1/search';
 const FC = 'https://api.open-meteo.com/v1/forecast';
 const AQ = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 const SEOUL = { lat: 37.5665, lon: 126.978, name: '서울' };
+// 나라별 기본 도시 (동네를 안 적었을 때): 좌표와 언어별 이름
+const CITY = {
+  KR: [37.5665, 126.978, { ko: '서울', en: 'Seoul', ja: 'ソウル', zh: '首尔' }],
+  US: [40.7128, -74.006, { ko: '뉴욕', en: 'New York', ja: 'ニューヨーク', zh: '纽约' }],
+  GB: [51.5072, -0.1276, { ko: '런던', en: 'London', ja: 'ロンドン', zh: '伦敦' }],
+  AU: [-33.8688, 151.2093, { ko: '시드니', en: 'Sydney', ja: 'シドニー', zh: '悉尼' }],
+  CA: [43.6532, -79.3832, { ko: '토론토', en: 'Toronto', ja: 'トロント', zh: '多伦多' }],
+  JP: [35.6762, 139.6503, { ko: '도쿄', en: 'Tokyo', ja: '東京', zh: '东京' }],
+  CN: [39.9042, 116.4074, { ko: '베이징', en: 'Beijing', ja: '北京', zh: '北京' }],
+  TW: [25.033, 121.5654, { ko: '타이베이', en: 'Taipei', ja: '台北', zh: '台北' }],
+  HK: [22.3193, 114.1694, { ko: '홍콩', en: 'Hong Kong', ja: '香港', zh: '香港' }]
+};
+const dflt = (c, l) => { const x = CITY[c] || CITY.KR; return { lat: x[0], lon: x[1], name: x[2][l] || x[2].en }; };
 const mem = {};
 
 async function getJSON(url, ms = 8000) {
@@ -20,30 +33,30 @@ function cached(key, ms, fn) {
 }
 
 // '종로', '성수동' 같은 동네 이름 → 좌표. 못 찾으면 서울.
-export function locate(area) {
+export function locate(area, cty = 'KR', lang = 'ko') {
   const q = String(area || '').trim();
-  if (!q) return Promise.resolve(SEOUL);
-  return cached('geo:' + q, 7 * 864e5, async () => {
+  if (!q) return Promise.resolve(dflt(cty, lang));
+  return cached('geo:' + cty + ':' + lang + ':' + q, 7 * 864e5, async () => {
     const tries = [...new Set([q, q.replace(/\s+/g, ''), q + '구', q + '동', q.split(/[\s,]/)[0]])].filter(Boolean);
     for (const name of tries) {
       try {
-        const j = await getJSON(`${GEO}?name=${encodeURIComponent(name)}&count=1&language=ko&countryCode=KR&format=json`);
+        const j = await getJSON(`${GEO}?name=${encodeURIComponent(name)}&count=1&language=${lang === 'zh' ? 'zh' : lang === 'ja' ? 'ja' : lang === 'en' ? 'en' : 'ko'}&countryCode=${cty}&format=json`);
         const r = j && j.results && j.results[0];
         if (r) return { lat: r.latitude, lon: r.longitude, name: r.name };
       } catch (e) {}
     }
-    return SEOUL;
+    return dflt(cty, lang);
   });
 }
 
 const RAIN_CODES = new Set([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99]);
 
 // 날짜별 요약: { 'YYYY-MM-DD': { rainProb, rain, dust, bad, tmax, tmin, pm10, pm25, label } }
-export async function dailyWeather(area) {
-  const loc = await locate(area);
+export async function dailyWeather(area, cty = 'KR', lang = 'ko') {
+  const loc = await locate(area, cty, lang);
   const key = `wx:${loc.lat.toFixed(2)},${loc.lon.toFixed(2)}`;
   const res = await cached(key, 60 * 60 * 1000, async () => {
-    const tz = 'Asia%2FSeoul';
+    const tz = 'auto';
     const [fc, aq] = await Promise.allSettled([
       getJSON(`${FC}?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,precipitation_probability_max,temperature_2m_max,temperature_2m_min&timezone=${tz}&forecast_days=16`),
       getJSON(`${AQ}?latitude=${loc.lat}&longitude=${loc.lon}&hourly=pm10,pm2_5&timezone=${tz}&forecast_days=5`)
