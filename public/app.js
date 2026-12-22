@@ -2,6 +2,7 @@
 import { connect } from './store.js';
 import { NAMES, DEF, origThumb, eyes as drawEyes, icon as drawIcon, setEyes, current as eyeCur, isCustom } from './eyes.js';
 import { dailyWeather } from './weather.js';
+import { planOutDay, costKRW, BIG } from './dayplan.js';
 import { initI18n, setLang, setCountry, getLang, getCountry, money, tr, onChange, LANGS, COUNTRIES, LANG_COUNTRIES, aiLangNote } from './i18n.js';
 import { CFOOD } from './foods.js';
 import { SLOTS, MOODS, BUDGETS, PLACES, MEALS, MEALC, DIS, ACT, FOOD, CHEAP, SURVEY, TRIPC, THEME_ICON, DAYN, FIXWHY, TFIXWHY } from './data.js';
@@ -437,7 +438,7 @@ function doneTitles() {
 const wishActs = () => S.wish.filter(w => w.kind === 'act' && !w.done);
 const wishFoods = () => S.wish.filter(w => w.kind === 'food' && !w.done);
 function makePlan(wishOnly) {
-  const s = su(), slots = rangeList(), used = new Set(), items = {}, done = doneTitles(), rc = resvCells(s);
+  const s = su(), slots = rangeList(), used = new Set(), items = {}, done = doneTitles(), rc = resvCells(s), pend = {};
   let wishes = wishOnly ? shuffle(wishActs()) : [], fromWish = 0;
   for (const p of slots) {
     const { d, i } = P(p), S0 = SLOTS[i];
@@ -451,7 +452,13 @@ function makePlan(wishOnly) {
     let place = placeAt(p); if (place === 'unk') place = badDay(d) ? 'home' : (Math.random() < .65 ? 'out' : 'home');
     const wi = wishes.findIndex(w => !w.place || w.place === place);
     if (wi >= 0) { const w = wishes.splice(wi, 1)[0]; used.add(w.t); items['s' + p] = { type: 'act', place, t: w.t, d: w.memo || '위시리스트에서 골랐어요.', c: '', wish: w.id }; fromWish++; continue; }
+    if (place === 'out') { (pend[d] = pend[d] || []).push({ p, time: S0.time, indoor: badDay(d) }); continue; }
     items['s' + p] = { type: 'act', place, ...pickAct(place, s.prefs[d], S0.time, used, { done, indoor: badDay(d) }) };
+  }
+  // 밖 활동은 하루 단위로 묶어서 채워요 (큰 이벤트 수 제한, 긴 활동은 두 칸, 작은 활동은 반 칸)
+  for (const [d, es] of Object.entries(pend)) {
+    const res = planOutDay(es, s.prefs[d], used, { done });
+    es.forEach(e => { items['s' + e.p] = { type: 'act', place: 'out', ...res[e.p] }; });
   }
   const wx = {};
   for (const d of [...new Set(slots.map(p => P(p).d))]) { const w = wxOf(dateOf(d)); if (w && w.label) wx[d] = (w.bad && s.wx ? '실내 위주 · ' : '') + w.label; }
@@ -491,6 +498,7 @@ ${acts.map(p => { const it = pl.items['s' + p], pr = pl.prefs[P(p).d]; return `k
 - 식사 예약이 있으면 식사 앞뒤 칸은 그 식당과 가까운 곳에서 어울리는 활동(식전 산책·전시, 식후 카페·산책·야경 등)으로 짜.
 - 호텔 예약이 있으면 체크인 이후 호캉스 칸을 그 호텔에서 보내는 계획으로 짜고, 체크아웃 아침 칸은 여유 있게.
 - 무드(여유롭게=잔잔하고 정적인 / 활동적으로=몸을 쓰는 / 색다르게=특별한 이벤트)와 예산(넉넉할 때 / 아낄 때)을 지켜.
+- 시간·비용·체력이 많이 드는 큰 이벤트(골프·클라이밍·놀이공원·원데이 클래스 등)는 하루에 1개만(색다르게는 2개까지). 큰 활동을 한 날엔 나머지 칸을 산책·카페·휴식처럼 가벼운 것으로 채우고, 지갑이 넉넉해도 비싼 활동만 몰아넣지 말고 가벼운 것을 섞어.
 - 활동끼리 겹치지 않게, 앞뒤 동선이 자연스럽게.
 - 실존하는 지역·명소 이름은 써도 되지만, 확실하지 않은 가게 이름은 지어내지 마.
 - t는 짧은 제목, d는 1~2문장 설명, c는 2인 예상 비용(예: "2인 3~5만원"). 한국어로.
@@ -546,6 +554,17 @@ function rerollP(p) {
   if ((pl.items['s' + p] || {}).resv) return;
   const it = pl.items['s' + p], used = new Set(Object.values(pl.items).filter(x => x.type === 'act').map(x => x.t));
   const wxl = (pl.wx || {})[P(p).d] || '';
+  if (it.place === 'out') {
+    const d = P(p).d, dayP = pl.slots.filter(q => P(q).d === d);
+    let group = [p];
+    if (it.span) group = [p, dayP.find(q => q > p && (pl.items['s' + q] || {}).cont)].filter(x => x != null);
+    else if (it.cont) group = [dayP.slice().reverse().find(q => q < p && (pl.items['s' + q] || {}).span), p].filter(x => x != null);
+    const others = dayP.filter(q => !group.includes(q)).map(q => pl.items['s' + q]).filter(x => x && x.type === 'act' && !x.cont && BIG.has(x.t)).length;
+    const es = group.map(q => ({ p: q, time: SLOTS[P(q).i].time, indoor: wxl.startsWith('실내') }));
+    const res = planOutDay(es, pl.prefs[d], used, { done: doneTitles(), bigs: others, noBigPick: group.length === 1 && !BIG.has(it.t) });
+    const upd = {}; group.forEach(q => { upd[`items.s${q}`] = { type: 'act', place: 'out', ...res[q] }; });
+    updPlan(upd); return;
+  }
   const n = pickAct(it.place, pl.prefs[P(p).d], SLOTS[P(p).i].time, used, { done: doneTitles(), indoor: wxl.startsWith('실내') });
   updPlan({ [`items.s${p}`]: { type: 'act', place: it.place, ...n } });
 }
@@ -559,15 +578,6 @@ function rowHtml(pl, p, mode) {
 }
 
 /* ---------- 활동 예상 비용(글자 금액을 숫자로 읽어 더함) ---------- */
-function costKRW(c) {
-  const s = String(c || '');
-  if (!s || /무료$|추가 비용 없음|포함/.test(s) && !/만원/.test(s)) return 0;
-  const m = /(\d+(?:\.\d+)?)(?:~(\d+(?:\.\d+)?))?만원/.exec(s);
-  if (!m) return 0;
-  const lo = parseFloat(m[1]), hi = m[2] ? parseFloat(m[2]) : lo;
-  const v = (lo + hi) / 2 * 10000;
-  return /^무료~/.test(s) ? v / 2 : v;
-}
 const BASE_ACT = { rich: 120000, poor: 15000, none: 60000 };   // 활동 1칸(2인) 기준선: 넉넉해요/아껴야 해요/미정 (활동 데이터 평균보다 조금 넉넉하게)
 function dayCost(pl, d) {
   let t = 0;
@@ -992,7 +1002,7 @@ ${rows}
 [마음에 안 드는 이유] ${ui.fix.why.join(', ') || '없음'} ${($('#fixText').value || '').trim().slice(0, 300)}
 
 [규칙]
-- 활동 칸은 그 칸의 장소(밖에서/집에서)·무드·예산과 시간대를 지켜. 저녁 이후 활동은 늦게까지 하는 곳이나 집에서 할 수 있는 것만.
+- 활동 칸은 그 칸의 장소(밖에서/집에서)·무드·예산과 시간대를 지켜. 큰 이벤트(골프·클라이밍·놀이공원·원데이 클래스 등)는 하루 1개(색다르게는 2개)를 넘기지 말고, 큰 활동이 있는 날엔 나머지를 산책·휴식 위주로. 저녁 이후 활동은 늦게까지 하는 곳이나 집에서 할 수 있는 것만.
 - 활동: t는 짧은 제목, d는 1~2문장 설명, c는 2인 예상 비용(예: "2인 3~5만원").
 - 식사 칸: t는 메뉴 이름만, d는 고른 이유 한 줄, c는 빈 문자열. 식사 칸이 '미정'이면 바꾸지 마.
 - 실존하는 지역·명소 이름은 써도 되지만, 확실하지 않은 가게 이름은 지어내지 마. 한국어로.
