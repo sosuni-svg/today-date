@@ -1584,6 +1584,17 @@ function qAnswer(v) {
 }
 function qSendText() { const t = $('#qText').value.trim().slice(0, 120); if (!t) { toast('답을 적어 주세요'); return; } qAnswer(t); }
 const qDone = x => members().every(id => x && x.ans && x.ans[id]);
+function qAnsText(c, v) { return v === '__pen' ? '벌칙을 골랐어요' : c.kind === 'b' ? `${v} · ${c.o[v === 'A' ? 0 : 1]}` : v; }
+function qHistOpen() {
+  const ids = members(), l = qDrawn().filter(x => x.ans && Object.keys(x.ans).length).sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0));
+  const dt = t => { const d = new Date(t || 0); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+  const html = l.length ? l.map(x => {
+    const c = qCard(x.id), done = qDone(x);
+    return `<div class="qHist"><p class="qHq"><span class="qTag ${c.kind}">${c.kind === 'q' ? '질문' : '밸런스'}</span> <small>${dt(x.createdAt)}</small></p><p class="qHt">${esc(c.kind === 'q' ? c.t : c.o[0] + ' vs ' + c.o[1])}</p>`
+      + ids.map(id => { const v = x.ans[id]; return `<p class="qHa"><b>${esc(id === S.uid ? '나' : nickOf(id))}</b> ${v ? (id === S.uid || done ? esc(qAnsText(c, v)) : '<i>답했어요 (비공개)</i>') : '<i>아직이에요</i>'}</p>`; }).join('') + '</div>';
+  }).join('') : '<p class="qMute">아직 기록이 없어요</p>';
+  openModal('질문 카드 기록', html);
+}
 function qNext() { const x = qDrawn().find(c => c.id === qUi.cur); if (!qDone(x)) { toast('둘 다 답해야 다음 카드로 넘어가요'); return; } qUi.cur = null; qUi.flip = false; qUi.pen = null; renderQ(); }
 function qPenDraw() {
   const all = qPenAll().map(x => x.t); if (!all.length) { toast('벌칙이 없어요. 아래에서 추가해 주세요'); return; }
@@ -1628,7 +1639,7 @@ function renderQ() {
   $('#qPickInfo').hidden = !c;
   $('#qPickInfo').textContent = !c ? '' : done ? '' : !mine ? (bal ? '골라야 다음 카드로 넘어갈 수 있어요' : '답을 적어야 다음 카드로 넘어갈 수 있어요') : `${ids.filter(id => id !== S.uid && !ans[id]).map(nickOf).join(', ') || '상대'}님을 기다리는 중…`;
   $('#qRes').hidden = !(c && mine);
-  $('#qRes').innerHTML = c && mine ? ids.map(id => `<p><b>${esc(id === S.uid ? '나' : nickOf(id))}</b> ${ans[id] ? (id === S.uid || done ? esc(show(ans[id])) : '<i>답했어요 (비공개)</i>') : '<i>아직이에요</i>'}</p>`).join('') + (bal && done && ids.length > 1 ? `<p class="qSame">${ans[ids[0]] === ans[ids[1]] && ans[ids[0]] !== '__pen' ? '둘 다 같은 선택! 통했어요' : '서로 달랐어요'}</p>` : '') : '';
+  $('#qRes').innerHTML = c && mine ? (done ? '<h4>서로의 답</h4>' : '') + ids.map(id => `<p><b>${esc(id === S.uid ? '나' : nickOf(id))}</b> ${ans[id] ? (id === S.uid || done ? esc(show(ans[id])) : '<i>답했어요 (비공개)</i>') : '<i>아직이에요</i>'}</p>`).join('') + (bal && done && ids.length > 1 ? `<p class="qSame">${ans[ids[0]] === ans[ids[1]] && ans[ids[0]] !== '__pen' ? '둘 다 같은 선택! 통했어요' : '서로 달랐어요'}</p>` : '') : '';
   $('[data-act=qNext]').disabled = !done;
   $('#qAct').hidden = !c;
   $('#qPenBox').hidden = !qUi.pen; if (qUi.pen) $('#qPenTxt').textContent = qUi.pen;
@@ -1678,7 +1689,7 @@ async function changeLang(l) {
   if (LANG_COUNTRIES[l].length > 1 && $('#a2hs').hidden) openModal('사는 나라를 골라요', `<p class="small">음식 룰렛이 이 나라에서 익숙한 메뉴로 바뀌어요.</p><div class="chips tri">${ctyBtns()}</div>`);
 }
 const acts = {
-  qDraw: qDraw, qA: () => qAnswer('A'), qB: () => qAnswer('B'), qSend: qSendText, qNext: qNext, qPen: qPenDraw, qPenClose: () => { qUi.pen = null; renderQ(); },
+  qDraw: qDraw, qA: () => qAnswer('A'), qB: () => qAnswer('B'), qSend: qSendText, qHist: qHistOpen, qNext: qNext, qPen: qPenDraw, qPenClose: () => { qUi.pen = null; renderQ(); },
   qPenAdd: qPenAdd, qPenDel: b => qPenDel(b.dataset.id), qPenRestore: qPenRestore, qReset: b => confirm2(b, '정말 처음부터?', qReset),
   cDel: b => { if (cSpinning) return; cItems.splice(+b.dataset.i, 1); cSave(); $('#cResult').innerHTML = ''; renderCroul(); },
   cClear: b => confirm2(b, '전부 지울까요?', () => { if (cSpinning) return; cItems = []; cSave(); $('#cResult').innerHTML = ''; renderCroul(); }),
