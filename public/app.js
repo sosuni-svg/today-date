@@ -393,6 +393,7 @@ function renderSetup() {
   $('#bDecideAI').disabled = !!issue || !hasAct;
   $('#bDecideWish').disabled = !!issue || !hasAct || !wishActs().length;
   if (document.activeElement !== $('#planDate')) $('#planDate').value = s.start;
+  $('#bWx').hidden = getCountry() !== 'KR';
   $('#bWx').setAttribute('aria-pressed', String(!!s.wx)); $('#bWx').textContent = s.wx ? '날씨 반영 켜짐' : '날씨 반영 꺼짐';
   $('#occBox').hidden = !s.occasion; if (s.occasion) $('#occName').textContent = s.occasion;
   const dn = doneTitles().size; $('#doneNote').textContent = dn ? `최근 60일 기록장에 있는 활동 ${dn}개는 빼고 뽑아요.` : '';
@@ -1259,6 +1260,7 @@ let wxBusy = false;
 async function loadWeather(force) {
   const area = ((S.couple && S.couple.area) || '').trim();
   if (wxBusy || (!force && S.wxArea === area)) return;
+  if (getCountry() !== 'KR') { S.wx = null; S.wxArea = area; renderSetup(); return; }   // 날씨는 한국에서만
   wxBusy = true; S.wxArea = area;
   try { S.wx = await dailyWeather(area, getCountry(), getLang()); } catch (e) { console.warn('날씨를 못 불러왔어요', e); S.wx = null; }
   wxBusy = false;
@@ -1690,7 +1692,7 @@ function saveEyes(eyesVal) {
 }
 function refreshEyeIcon() { drawIcon($('#eyeIcon'), eyeCur()); }
 document.addEventListener('eyeschange', refreshEyeIcon);
-onChange(() => { renderLang(); ui.foodPick = null; refreshWheel(false); renderFoodResult(); });
+onChange(() => { renderLang(); loadWeather(true); ui.foodPick = null; refreshWheel(false); renderFoodResult(); });
 setTheme(lsGet('theme'), false);
 setFont(lsGet('font'), false);
 $('#fontBox').addEventListener('toggle', renderFonts);
