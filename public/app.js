@@ -23,6 +23,23 @@ function setTheme(v, save = true) {
     else { ml.media = md.media = 'all'; ml.content = md.content = v === 'dark' ? '#19181d' : '#fefdfb'; }
   }
 }
+const FONTS = ['Stylish','Poor Story','Gaegu','Hi Melody','Nanum Pen Script','Single Day','Yeon Sung','Gamja Flower','Cute Font','Do Hyeon','Jua','Dongle','Gugi','Kirang Haerang','East Sea Dokdo','Gowun Dodum','Gowun Batang','Song Myung','Black Han Sans','Sunflower'];
+const FONT_W = { Sunflower: ':wght@500' };
+const fontUrl = (names, text) => 'https://fonts.googleapis.com/css2?' + names.map(n => 'family=' + n.replace(/ /g, '+') + (FONT_W[n] || '')).join('&') + (text ? '&text=' + encodeURIComponent(text) : '') + '&display=swap';
+function addCss(href, id) { if (id && document.getElementById(id)) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; if (id) l.id = id; document.head.appendChild(l); }
+function setFont(n, save = true) {
+  if (!FONTS.includes(n)) n = 'Stylish';
+  if (n !== 'Stylish') addCss(fontUrl([n]), 'fnt-' + n.replace(/ /g, '_'));
+  document.documentElement.style.setProperty('--hd', `'${n}', 'IBM Plex Sans KR', system-ui, sans-serif`);
+  if (save) lsSet('font', n === 'Stylish' ? null : n);
+  document.querySelectorAll('#fontGrid button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === n)));
+}
+function renderFonts() {
+  const g = $('#fontGrid'); if (!g || g.dataset.on) return; g.dataset.on = '1';
+  addCss(fontUrl(FONTS, '오늘뭐하지우리데이트'), 'fnt-prev');
+  const cur = FONTS.includes(lsGet('font')) ? lsGet('font') : 'Stylish';
+  g.innerHTML = FONTS.map(n => `<button data-act="font" data-v="${n}" aria-pressed="${n === cur}" style="font-family:'${n}',sans-serif"><span>오늘 뭐하지?</span><small>${n}</small></button>`).join('');
+}
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 const nid = () => Date.now().toString(36) + rnd(1e8).toString(36);
 const clone = v => (v == null ? v : JSON.parse(JSON.stringify(v)));
@@ -1415,6 +1432,7 @@ const byId = {
   bLeave: b => confirm2(b, '정말 나갈까요? 한 번 더 누르기', () => leaveLocal('공간에서 나왔어요. 같은 초대코드로 언제든 다시 들어올 수 있어요.'))
 };
 const acts = {
+  font: b => setFont(b.dataset.v),
   theme: b => setTheme(b.dataset.v),
   sleep: b => sleepToggle(+b.dataset.d), rmDay, addDay, plEdit: () => { const s = ui.setup; if (!s.editPl) { if (!s.place) { toast('먼저 밖에서/집에서/아직 몰라 중에 골라요'); return; } if (!rangeList().some(p => !SLOTS[P(p).i].meal)) { toast('시간표에서 시간을 먼저 골라요'); return; } s.mode = 'range'; s.wakeDay = null; } s.editPl = !s.editPl; renderSetup(); },
   newPlan: () => { ui.showSetup = true; renderPlanView(); $('#setup').scrollIntoView({ behavior: smooth() }); },
@@ -1577,6 +1595,8 @@ function saveEyes(eyesVal) {
 function refreshEyeIcon() { drawIcon($('#eyeIcon'), eyeCur()); }
 document.addEventListener('eyeschange', refreshEyeIcon);
 setTheme(lsGet('theme'), false);
+setFont(lsGet('font'), false);
+$('#fontBox').addEventListener('toggle', renderFonts);
 try { const e = JSON.parse(lsGet('eyes') || 'null'); if (e) setEyes(e); } catch (e) {}
 refreshEyeIcon();
 $('#bEye').addEventListener('click', openEye);
